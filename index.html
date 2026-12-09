@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>클로브 기록장 | Clove Tracker</title>
+<meta name="theme-color" content="#111418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#111418;--panel:#1a1f26;--line:#2a313b;--text:#e6e9ee;--mute:#8b95a3;--ok:#3fb950;--warn:#d29922;--stop:#f85149;--acc:#58a6ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,"Malgun Gothic",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header h1{font-size:16px;margin:0 14px 0 0}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+button{font:inherit;color:inherit;background:#232a33;border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer}
+button:hover{border-color:#44505f}
+button.on{background:var(--acc);border-color:var(--acc);color:#0b1220;font-weight:600}
+button.danger{border-color:#6b2a2a;color:#ff9a94}
+.lockbox{max-width:360px;margin:60px auto}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:20}
+textarea{font:13px/1.5 ui-monospace,Consolas,"Malgun Gothic",monospace;color:var(--text);background:#0f1318;border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%;resize:vertical}
+input,select{font:inherit;color:var(--text);background:#0f1318;border:1px solid var(--line);border-radius:7px;padding:6px 9px;width:100%}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.panel h2{font-size:14px;margin:0 0 10px;color:var(--mute);font-weight:600}
+.grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
+.lbl{color:var(--mute);font-size:12px;margin:8px 0 4px}
+.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grade{display:flex;flex-direction:column;align-items:center;padding:10px 4px}
+.grade b{font-size:20px}
+.grade small{color:var(--mute);font-size:11px}
+.g0 b{color:#ffd54a}.g1 b{color:#c58cff}.g2 b{color:#6cb6ff}.g3 b{color:#4fd1c5}.g4 b{color:#7ee787}.g5 b{color:#b0b8c4}.g6 b{color:#8b95a3}.g7 b{color:#5d6672}
+.light{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.dot{width:46px;height:46px;border-radius:50%;flex:none}
+.l0{background:var(--ok);box-shadow:0 0 18px #3fb95066}.l1{background:var(--warn);box-shadow:0 0 18px #d2992266}.l2{background:var(--stop);box-shadow:0 0 18px #f8514988}
+.big{font-size:20px;font-weight:700}
+.mute{color:var(--mute)}
+.small{font-size:12px}
+.pos{color:var(--ok)}.neg{color:var(--stop)}
+.gauge{height:10px;background:#0f1318;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.gauge i{display:block;height:100%}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mute);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+tr.thin td{opacity:.45}
+.wrap{overflow-x:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:#0f1318;border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.stat .k{color:var(--mute);font-size:12px}
+.stat .v{font-size:17px;font-weight:600}
+.lo{color:var(--stop)}.hi{color:var(--ok)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#232a33;border:1px solid var(--line);border-radius:9px;padding:10px 14px;display:none;gap:10px;align-items:center;z-index:9}
+@media(max-width:600px){
+  header{padding:8px 10px}
+  header h1{font-size:15px}
+  nav{flex-wrap:nowrap;overflow-x:auto;width:100%;order:3;padding-bottom:2px}
+  nav button{flex:none}
+  main{padding:10px}
+  .panel{padding:12px}
+  .grade{padding:14px 4px}
+  input,select,textarea{font-size:16px}
+}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.note{font-size:12px;color:var(--mute);margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>클로브 기록장</h1>
+  <nav id="nav">
+    <button data-tab="rec">미니게임 기록</button>
+    <button data-tab="plan">추천 전략</button>
+    <button data-tab="ai">AI 조언</button>
+    <button data-tab="ana">분석</button>
+    <button data-tab="ori">오리파</button>
+    <button data-tab="list">전체 기록</button>
+    <button data-tab="set">설정</button>
+  </nav>
+  <div id="hdrBtns" style="margin-left:auto;display:flex;gap:6px">
+    <button data-act="openOripa">오리파인포 열기</button>
+    <button data-act="lock">잠금</button>
+  </div>
+</header>
+<main id="view"></main>
+<div id="toast"></div>
+<input type="file" id="importFile" accept=".json" style="display:none">
+
+<script>
+const GRADES=['S','A','B','C','D','E','F','G'];
+const DEFAULT={
+  budget:50000,      // 손절액 (하루 손실 한도)
+  target:30000,      // 목표 수익
+  seed:100000,       // 오늘 쓸 수 있는 예산(보유 pt)
+  windowN:20,
+  autoLockMin:10,    // 이 시간(분) 동안 조작이 없으면 자동 잠금, 0이면 끔
+  mult:[7,4,2,1.5,1.2,0.6,0.4,0],
+  bets:[1000,2000,3000,5000,10000,20000,30000,50000],
+  games:[
+    {id:'coin',  name:'코인드랍',     p:[2.5,3.5,4.5,6.0,13.5,17.5,16.5,36]},
+    {id:'bingo', name:'빙고',         p:[1.8,2.0,3.0,5.5,22.7,27.5,22.5,15]},
+    {id:'stoneM',name:'돌깨기 마일드', p:[1.8,2.0,3.0,5.5,22.7,27.5,22.5,15]},
+    {id:'lotto', name:'복권',         p:[3.5,4.5,6.0,6.0,5.0,8.0,10.0,57.0]},
+    {id:'stoneH',name:'돌깨기 하드',   p:[3.5,4.5,6.0,6.0,5.0,8.0,10.0,57.0]}
+  ]
+};
+const KEY='clove-tracker-v1';   // 예전 평문 저장소: 처음 비밀번호를 만들 때 암호화해서 옮기고 지워요
+const VKEY='clove-vault-v1';    // 비밀번호로 암호화한 저장소
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S={settings:clone(DEFAULT),records:[]};
+let ui={tab:'rec',game:S.settings.games[0].id,bet:S.settings.bets[0],agame:'all',locked:true};
+let lastId=null,toastTimer=null,cryptoKey=null,vaultSalt=null,lastAct=Date.now(),saveChain=Promise.resolve();
+
+function normalize(d){d=d||{};return{settings:Object.assign(clone(DEFAULT),d.settings||{}),records:Array.isArray(d.records)?d.records:[]}}
+function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function unb64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+// 비밀번호 -> AES-GCM 256 키 (PBKDF2-SHA256, 31만 회)
+async function deriveKey(pw,salt){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function sealVault(key,salt,obj){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj)));
+  return{v:1,salt:b64(salt),iv:b64(iv),ct:b64(ct)};
+}
+async function openVault(key,vault){
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(vault.iv)},key,unb64(vault.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+function save(){
+  if(!cryptoKey)return;
+  const key=cryptoKey,salt=vaultSalt,snap=JSON.parse(JSON.stringify(S));
+  saveChain=saveChain.then(async()=>{localStorage.setItem(VKEY,JSON.stringify(await sealVault(key,salt,snap)))})
+    .catch(e=>toast('저장에 실패했어요: '+esc(e&&e.message)));
+}
+function lock(){
+  cryptoKey=null;vaultSalt=null;S={settings:clone(DEFAULT),records:[]};
+  ui={tab:'rec',game:S.settings.games[0].id,bet:S.settings.bets[0],agame:'all',locked:true};
+  document.querySelectorAll('.modal').forEach(m=>m.remove());
+  $('#toast').style.display='none';render();
+}
+function unlocked(){
+  ui.locked=false;ui.game=S.settings.games[0].id;ui.bet=S.settings.bets[0];lastAct=Date.now();render();
+}
+function viewLock(){
+  const has=!!localStorage.getItem(VKEY);
+  return`<section class="panel lockbox"><h2>${has?'잠금 해제':'비밀번호 만들기'}</h2>
+    <form id="lockForm">
+      <input type="password" id="pw1" placeholder="비밀번호" autocomplete="${has?'current-password':'new-password'}">
+      ${has?'':'<input type="password" id="pw2" placeholder="비밀번호 확인" autocomplete="new-password" style="margin-top:8px">'}
+      <button class="on" style="margin-top:10px;width:100%">${has?'열기':'만들기'}</button>
+    </form>
+    <div class="note">${has?'':'기록은 이 비밀번호로 암호화해서 저장돼요. 비밀번호를 잊으면 기록을 되살릴 수 없어요.'}</div>
+  </section>`;
+}
+function askPassword(msg){
+  return new Promise(res=>{
+    const o=document.createElement('div');o.className='modal';
+    o.innerHTML=`<form class="panel" style="max-width:360px;width:90%"><div style="margin-bottom:8px">${esc(msg)}</div><input type="password"><div class="row" style="margin-top:10px"><button class="on">확인</button><button type="button" data-x>취소</button></div></form>`;
+    document.body.appendChild(o);const inp=o.querySelector('input');inp.focus();
+    const done=v=>{o.remove();res(v)};
+    o.querySelector('form').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();done(inp.value)});
+    o.querySelector('[data-x]').addEventListener('click',e=>{e.stopPropagation();done(null)});
+  });
+}
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('ko-KR');
+const sgn=n=>(n>0?'+':'')+fmt(n);
+const cls=n=>n>0?'pos':n<0?'neg':'';
+const pct=x=>isFinite(x)?(x*100).toFixed(1)+'%':'-';
+const dayKey=t=>new Date(t).toLocaleDateString('sv');
+const tstr=t=>{const d=new Date(t);return d.toLocaleDateString('sv').slice(5)+' '+d.toTimeString().slice(0,5)};
+const gameById=id=>S.settings.games.find(g=>g.id===id)||S.settings.games[0];
+const gIdx=gr=>GRADES.indexOf(gr);
+const isHit=i=>S.settings.mult[i]>=1;            // 본전 이상 등급
+const pHit=g=>g.p.reduce((a,p,i)=>a+(isHit(i)?p:0),0)/100;
+const minRTP=g=>g.p.reduce((a,p,i)=>a+p*S.settings.mult[i],0)/100;
+const minis=()=>S.records.filter(r=>r.kind==='mini');
+
+// P(X <= k), X ~ Binomial(n,p)
+function binomCdf(k,n,p){
+  if(n===0)return 1;
+  if(p<=0)return 1;
+  if(p>=1)return k>=n?1:0;
+  let pmf=Math.pow(1-p,n),sum=pmf;
+  for(let i=0;i<k;i++){pmf*=(n-i)/(i+1)*p/(1-p);sum+=pmf}
+  return Math.min(1,sum);
+}
+
+function todayStats(){
+  const k=dayKey(Date.now());
+  const rs=S.records.filter(r=>dayKey(r.t)===k);
+  const spent=rs.reduce((a,r)=>a+r.bet,0),got=rs.reduce((a,r)=>a+r.payout,0);
+  return{n:rs.length,spent,got,net:got-spent,loss:Math.max(0,spent-got)};
+}
+
+function windowStats(id){
+  const g=gameById(id),all=minis().filter(r=>r.game===id);
+  const rs=all.slice(-S.settings.windowN);
+  const n=rs.length,hits=rs.filter(r=>isHit(gIdx(r.grade))).length,p=pHit(g);
+  let streak=0;for(let i=all.length-1;i>=0&&!isHit(gIdx(all[i].grade));i--)streak++;
+  const bet=rs.reduce((a,r)=>a+r.bet,0),pay=rs.reduce((a,r)=>a+r.payout,0);
+  return{n,hits,p,exp:n*p,tail:binomCdf(hits,n,p),streak,streakP:Math.pow(1-p,streak),rtp:bet?pay/bet:NaN,net:pay-bet};
+}
+
+function signal(){
+  const st=S.settings,td=todayStats(),w=windowStats(ui.game),g=gameById(ui.game);
+  const reasons=[];let level=0;
+  const up=l=>{level=Math.max(level,l)};
+  const lossR=st.budget>0?td.loss/st.budget:0;
+  if(st.target>0&&td.net>=st.target){up(2);reasons.push(`목표 수익 ${fmt(st.target)}pt 달성! 계획대로라면 여기서 끝내는 거예요.`)}
+  if(lossR>=1){up(2);reasons.push(`오늘 손실 ${fmt(td.loss)}pt로 손절액(${fmt(st.budget)}pt)에 도달했어요.`)}
+  else if(lossR>=0.7){up(1);reasons.push(`오늘 손실이 예산의 ${Math.round(lossR*100)}%예요.`)}
+  if(w.n>=10){
+    const msg=`${esc(g.name)} 최근 ${w.n}회 중 본전 이상이 ${w.hits}회예요(공시 기준 기대 ${w.exp.toFixed(1)}회). 공시 확률대로라면 이만큼 이하로 나올 확률은 ${pct(w.tail)}예요.`;
+    if(w.tail<0.05){up(2);reasons.push(msg)}else if(w.tail<0.2){up(1);reasons.push(msg)}
+  }
+  if(w.streak>0){
+    const msg=`${esc(g.name)} 본전 이상 없이 ${w.streak}연속이에요. 공시 확률로 이 연속이 나올 확률은 ${pct(w.streakP)}예요.`;
+    if(w.streakP<0.05){up(2);reasons.push(msg)}else if(w.streakP<0.2){up(1);reasons.push(msg)}
+  }
+  return{level,reasons};
+}
+
+function viewRec(){
+  const st=S.settings,g=gameById(ui.game),sig=signal(),td=todayStats(),w=windowStats(g.id);
+  const label=['정상','주의','멈춤'][sig.level];
+  const sub=['공시 확률 범위 안에서 움직이고 있어요.','흐름이 평소보다 나빠요. 판돈을 올리지 마세요.','오늘은 여기까지 하세요.'][sig.level];
+  const lossR=st.budget>0?Math.min(1,td.loss/st.budget):0;
+  const gcol=lossR>=1?'var(--stop)':lossR>=0.7?'var(--warn)':'var(--ok)';
+  const recent=minis().slice(-8).reverse();
+  return`
+  <div class="grid2">
+    <section class="panel">
+      <h2>기록하기</h2>
+      <div class="lbl">게임</div>
+      <div class="row">${st.games.map(x=>`<button class="${x.id===ui.game?'on':''}" data-act="game" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+      <div class="lbl">건 금액 (pt)</div>
+      <div class="row">${st.bets.map(b=>`<button class="${b===ui.bet?'on':''}" data-act="bet" data-v="${b}">${fmt(b)}</button>`).join('')}</div>
+      <div class="form">
+        <div><div class="lbl">직접 입력 금액</div><input id="betCustom" type="number" min="0" value="${ui.bet}"></div>
+        <div><div class="lbl">실수령 pt (비우면 최소 배수로 추정)</div><input id="payout" type="number" min="0" placeholder="예: 21500"></div>
+      </div>
+      <div class="lbl">나온 등급을 누르면 바로 기록돼요</div>
+      <div class="grades">${GRADES.map((gr,i)=>`<button class="grade g${i}" data-act="grade" data-i="${i}"><b>${gr}</b><small>${g.p[i]}% · ×${st.mult[i]}</small></button>`).join('')}</div>
+      <div class="note">공시 기준 최소 환원율 ${pct(minRTP(g))} · 본전 이상 확률 ${pct(pHit(g))}</div>
+    </section>
+    <section class="panel">
+      <h2>신호등 · ${esc(g.name)}</h2>
+      <div class="light"><div class="dot l${sig.level}"></div><div><div class="big">${label}</div><div class="mute">${sub}</div></div></div>
+      ${sig.reasons.length?`<ul class="small" style="margin:0 0 10px;padding-left:18px">${sig.reasons.map(r=>`<li>${r}</li>`).join('')}</ul>`:''}
+      <div class="lbl">오늘 손익 <span class="${cls(td.net)}">${sgn(td.net)}pt</span> · ${td.n}회 · 사용 ${fmt(td.spent)}pt</div>
+      <div class="gauge"><i style="width:${lossR*100}%;background:${gcol}"></i></div>
+      <div class="note">손절액 ${fmt(st.budget)}pt 중 ${fmt(td.loss)}pt 손실${st.target>0?` · 목표 수익까지 ${fmt(Math.max(0,st.target-td.net))}pt`:''}. 흐름이 나빴다고 다음 판 확률이 올라가진 않아요.</div>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>${esc(g.name)} 최근 ${st.windowN}회</h2>
+    <div class="stats">
+      <div class="stat"><div class="k">기록 수</div><div class="v">${w.n}회</div></div>
+      <div class="stat"><div class="k">본전 이상 (실제/기대)</div><div class="v">${w.hits} / ${w.exp.toFixed(1)}</div></div>
+      <div class="stat"><div class="k">이 정도로 안 나올 확률</div><div class="v ${w.n>=10&&w.tail<0.2?'lo':''}">${w.n?pct(w.tail):'-'}</div></div>
+      <div class="stat"><div class="k">현재 연속 꽝</div><div class="v">${w.streak}회 <span class="small mute">(${pct(w.streakP)})</span></div></div>
+      <div class="stat"><div class="k">최근 환원율</div><div class="v">${pct(w.rtp)}</div></div>
+      <div class="stat"><div class="k">최근 손익</div><div class="v ${cls(w.net)}">${sgn(w.net)}</div></div>
+    </div>
+    <div class="note">"안 나올 확률"이 낮을수록 공시 확률에 비해 이례적으로 안 좋은 흐름이에요. 10회 미만이면 신호등에 반영하지 않아요.</div>
+  </section>
+  <section class="panel">
+    <h2>방금 기록</h2>
+    ${recent.length?`<div class="wrap"><table><tr><th>시간</th><th>게임</th><th>금액</th><th>등급</th><th>실수령</th><th>손익</th></tr>
+    ${recent.map(r=>`<tr><td>${tstr(r.t)}</td><td>${esc(gameById(r.game).name)}</td><td>${fmt(r.bet)}</td><td class="g${gIdx(r.grade)}"><b>${r.grade}</b></td><td>${fmt(r.payout)}${r.est?' <span class="mute small">추정</span>':''}</td><td class="${cls(r.payout-r.bet)}">${sgn(r.payout-r.bet)}</td></tr>`).join('')}
+    </table></div>`:'<div class="mute">아직 기록이 없어요.</div>'}
+  </section>`;
+}
+
+function groupTable(rs,keyFn,keyLabel,sortFn){
+  const m=new Map();
+  rs.forEach(r=>{const k=keyFn(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)});
+  const keys=[...m.keys()].sort(sortFn);
+  if(!keys.length)return'<div class="mute">기록이 없어요.</div>';
+  return`<div class="wrap"><table><tr><th>${keyLabel}</th><th>횟수</th><th>사용</th><th>손익</th><th>환원율</th><th>본전 이상 비율</th></tr>
+  ${keys.map(k=>{const a=m.get(k),b=a.reduce((s,r)=>s+r.bet,0),p=a.reduce((s,r)=>s+r.payout,0),h=a.filter(r=>isHit(gIdx(r.grade))).length;
+    return`<tr class="${a.length<30?'thin':''}"><td>${k}</td><td>${a.length}</td><td>${fmt(b)}</td><td class="${cls(p-b)}">${sgn(p-b)}</td><td>${pct(p/b)}</td><td>${pct(h/a.length)}</td></tr>`}).join('')}
+  </table></div>`;
+}
+
+function cumChart(){
+  const rs=S.records;
+  if(rs.length<2)return'<div class="mute">기록이 2개 이상 쌓이면 그래프가 나와요.</div>';
+  let c=0;const pts=[0,...rs.map(r=>c+=r.payout-r.bet)];
+  const W=1000,H=220,P=10,mn=Math.min(0,...pts),mx=Math.max(0,...pts),rg=(mx-mn)||1;
+  const x=i=>P+(W-2*P)*i/(pts.length-1),y=v=>P+(H-2*P)*(1-(v-mn)/rg);
+  const last=pts[pts.length-1];
+  return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:220px">
+    <line x1="${P}" x2="${W-P}" y1="${y(0)}" y2="${y(0)}" stroke="#44505f" stroke-dasharray="4 4"/>
+    <polyline fill="none" stroke="${last>=0?'#3fb950':'#f85149'}" stroke-width="2" points="${pts.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}"/>
+  </svg><div class="note">누적 손익 ${sgn(last)}pt (최고 ${sgn(mx)} / 최저 ${sgn(mn)}) · 오리파 포함 전체 기록</div>`;
+}
+
+function viewAna(){
+  const st=S.settings,all=minis();
+  const rs=ui.agame==='all'?all:all.filter(r=>r.game===ui.agame);
+  // 게임별 요약 + 등급 분포
+  const gameRows=st.games.map(g=>{
+    const a=all.filter(r=>r.game===g.id);if(!a.length)return'';
+    const b=a.reduce((s,r)=>s+r.bet,0),p=a.reduce((s,r)=>s+r.payout,0);
+    const dist=GRADES.map((gr,i)=>{const n=a.filter(r=>r.grade===gr).length,o=n/a.length,e=g.p[i]/100,se=Math.sqrt(e*(1-e)/a.length);
+      const c=o<e-2*se?'lo':o>e+2*se?'hi':'';return`<td class="${c}">${pct(o)}<br><span class="mute small">${g.p[i]}%</span></td>`}).join('');
+    return`<tr><td>${esc(g.name)}</td><td>${a.length}</td><td class="${cls(p-b)}">${sgn(p-b)}</td><td>${pct(p/b)}<br><span class="mute small">공시 ${pct(minRTP(g))}~</span></td>${dist}</tr>`;
+  }).join('');
+  // 등급별 실제 배수
+  const multRows=GRADES.map((gr,i)=>{const a=all.filter(r=>r.grade===gr&&!r.est&&r.bet>0);
+    const avg=a.length?a.reduce((s,r)=>s+r.payout/r.bet,0)/a.length:NaN;
+    return`<td>${isFinite(avg)?'×'+avg.toFixed(2):'-'}<br><span class="mute small">${a.length}건 · 최소 ×${st.mult[i]}</span></td>`}).join('');
+  const sel=`<select data-act="agame" style="width:auto">${[['all','전체 게임'],...st.games.map(g=>[g.id,g.name])].map(([v,n])=>`<option value="${v}" ${v===ui.agame?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
+  return`
+  <section class="panel"><h2>누적 손익</h2>${cumChart()}</section>
+  <section class="panel"><h2>게임별 결과 · 등급 분포 (실제 / 공시)</h2>
+    ${gameRows?`<div class="wrap"><table><tr><th>게임</th><th>횟수</th><th>손익</th><th>환원율</th>${GRADES.map(g=>`<th>${g}</th>`).join('')}</tr>${gameRows}</table></div>`:'<div class="mute">기록이 없어요.</div>'}
+    <div class="note">빨강 = 공시보다 뚜렷하게 적게 나옴, 초록 = 뚜렷하게 많이 나옴 (오차 범위 2배 밖). 색이 없으면 우연 범위 안이에요.</div>
+  </section>
+  <section class="panel"><h2>등급별 실제 배수 (실수령 입력한 기록만)</h2>
+    <div class="wrap"><table><tr>${GRADES.map(g=>`<th style="text-align:right">${g}</th>`).join('')}</tr><tr>${multRows}</tr></table></div>
+    <div class="note">이 값으로 공시 최소 배수 대신 진짜 환원율을 가늠할 수 있어요. G 실수령을 꼭 적어주세요.</div>
+  </section>
+  <section class="panel"><h2>세부 분석</h2><div class="row">${sel}</div>
+    <div class="lbl">건 금액별</div>${groupTable(rs,r=>fmt(r.bet),'금액',(a,b)=>parseInt(a.replace(/,/g,''))-parseInt(b.replace(/,/g,'')))}
+    <div class="lbl">시간대별</div>${groupTable(rs,r=>String(new Date(r.t).getHours()).padStart(2,'0')+'시','시간',(a,b)=>a.localeCompare(b))}
+    <div class="lbl">요일별</div>${groupTable(rs,r=>'일월화수목금토'[new Date(r.t).getDay()],'요일',(a,b)=>'일월화수목금토'.indexOf(a)-'일월화수목금토'.indexOf(b))}
+    <div class="note">흐린 줄은 30회 미만이라 우연일 가능성이 커요. 수백 회가 쌓여도 차이가 계속 보일 때만 의미를 두세요.</div>
+  </section>`;
+}
+
+// 등급별 배수: 실수령 기록이 5건 이상이면 실제 평균, 아니면 공시 최소 배수
+function effMult(){
+  return GRADES.map((gr,i)=>{
+    const a=minis().filter(r=>r.grade===gr&&!r.est&&r.bet>0);
+    return a.length>=5?{m:a.reduce((s,r)=>s+r.payout/r.bet,0)/a.length,learned:true,n:a.length}:{m:S.settings.mult[i],learned:false,n:a.length};
+  });
+}
+
+// 목표 수익에 먼저 닿거나, 손절액까지 잃어 더 못 걸 때까지 같은 금액을 반복하는 세션을 모의 실행
+function simulate(g,bet,target,limit,mult,runs){
+  const cum=[];let c=0;g.p.forEach(p=>{c+=p;cum.push(c)});
+  const tot=c,maxR=3000;
+  let win=0,lose=0,sumNet=0,sumRounds=0;
+  for(let k=0;k<runs;k++){
+    let net=0,r=0;
+    while(net<target&&net-bet>=-limit&&r<maxR){
+      const x=Math.random()*tot;let i=0;while(i<7&&x>=cum[i])i++;
+      net+=bet*mult[i]-bet;r++;
+    }
+    if(net>=target)win++;else if(net-bet<-limit)lose++;
+    sumNet+=net;sumRounds+=r;
+  }
+  return{pWin:win/runs,pLose:lose/runs,avgNet:sumNet/runs,avgRounds:sumRounds/runs};
+}
+
+async function runPlan(){
+  const st=S.settings,limit=Math.min(st.budget,st.seed),target=st.target;
+  if(!(limit>0)||!(target>0)){toast('예산, 목표 수익, 손절액을 모두 입력해 주세요.');return}
+  const em=effMult(),mult=em.map(x=>x.m),runs=3000;
+  const combos=[];st.games.forEach(g=>st.bets.filter(b=>b<=limit).forEach(b=>combos.push({g,b})));
+  const P={running:true,done:0,total:combos.length,rows:[],limit,target};ui.plan=P;render();
+  for(const c of combos){
+    if(ui.plan!==P)return;   // 잠금 등으로 화면이 초기화되면 중단
+    const s=simulate(c.g,c.b,target,limit,mult,runs);
+    const rtp=c.g.p.reduce((a,p,i)=>a+p*mult[i],0)/100;
+    P.rows.push({game:c.g.name,bet:c.b,rtp,...s});
+    P.done++;
+    if(P.done%4===0){if(ui.tab==='plan')render();await new Promise(r=>setTimeout(r,0))}
+  }
+  P.running=false;P.learned=em.filter(x=>x.learned).length;
+  if(ui.plan===P&&ui.tab==='plan')render();
+}
+
+function viewPlan(){
+  const st=S.settings,P=ui.plan;
+  let res='';
+  if(P){
+    const rows=P.rows.slice().sort((a,b)=>b.pWin-a.pWin||b.avgNet-a.avgNet);
+    const best=rows[0],safest=P.rows.slice().sort((a,b)=>b.avgNet-a.avgNet)[0];
+    const allNeg=P.rows.every(r=>r.rtp<1);
+    res=`
+    ${P.running?`<div class="note">계산 중… ${P.done}/${P.total}</div>`:''}
+    ${!P.running&&best?`<div class="stats" style="margin:10px 0">
+      <div class="stat"><div class="k">목표 달성 확률이 가장 높은 방법</div><div class="v">${esc(best.game)} · ${fmt(best.bet)}pt</div><div class="small">달성 ${pct(best.pWin)} · 손절 ${pct(best.pLose)} · 평균 ${sgn(best.avgNet)}pt · 약 ${Math.round(best.avgRounds)}판</div></div>
+      <div class="stat"><div class="k">평균 손실이 가장 적은 방법</div><div class="v">${esc(safest.game)} · ${fmt(safest.bet)}pt</div><div class="small">달성 ${pct(safest.pWin)} · 손절 ${pct(safest.pLose)} · 평균 ${sgn(safest.avgNet)}pt · 약 ${Math.round(safest.avgRounds)}판</div></div>
+    </div>
+    <div class="note">${allNeg?'계산에 쓴 배수 기준으로는 모든 게임의 환원율이 100% 미만이에요. 오래 할수록 평균적으로 잃어요. 그래서 판수가 적은 쪽(큰 금액, 짧게)이 목표 확률이 높게 나오지만, 그만큼 한 번에 손절까지 갈 확률도 커요.':'환원율 100% 이상으로 계산된 게임이 있어요. 실수령 기록이 적으면 우연일 수 있으니 기록이 더 쌓인 뒤 다시 계산해 보세요.'}
+    배수: ${P.learned?`${P.learned}개 등급은 내 실수령 평균, 나머지는 공시 최소 배수`:'모두 공시 최소 배수 (실수령을 등급별 5건 이상 적으면 실제 값으로 바뀌어요)'}.</div>`:''}
+    <div class="wrap"><table><tr><th>게임</th><th>금액</th><th>목표 달성</th><th>손절</th><th>평균 손익</th><th>평균 판수</th><th>계산 환원율</th></tr>
+    ${rows.map(r=>`<tr><td>${esc(r.game)}</td><td>${fmt(r.bet)}</td><td>${pct(r.pWin)}</td><td>${pct(r.pLose)}</td><td class="${cls(r.avgNet)}">${sgn(r.avgNet)}</td><td>${Math.round(r.avgRounds)}</td><td>${pct(r.rtp)}</td></tr>`).join('')}
+    </table></div>`;
+  }
+  return`
+  <section class="panel"><h2>오늘 계획</h2>
+    <div class="form">
+      <div><div class="lbl">예산 (보유 pt)</div><input name="seed" type="number" min="0" value="${st.seed}"></div>
+      <div><div class="lbl">목표 수익 (pt)</div><input name="target" type="number" min="0" value="${st.target}"></div>
+      <div><div class="lbl">손절액 (pt)</div><input name="budget" type="number" min="0" value="${st.budget}"></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="on" data-act="runPlan" ${P&&P.running?'disabled':''}>계산하기</button></div>
+    <div class="note">게임과 금액 조합마다 "목표 수익에 닿으면 멈추고, 손절액까지 잃으면 멈추는" 하루를 3,000번씩 모의로 돌려봐요. 확률은 공시 값, 배수는 내 실수령 기록으로 계산해요. 결과는 확률 계산이지 다음 판 예측이 아니에요.</div>
+  </section>
+  ${P?`<section class="panel"><h2>결과 (목표 ${fmt(P.target)}pt / 손절 ${fmt(P.limit)}pt)</h2>${res}</section>`:''}`;
+}
+
+const DEFAULT_Q='지금 상황에서 계속해도 될지, 오늘 계획(목표 수익·손절액) 기준으로 판단해줘.';
+function buildPrompt(q){
+  const st=S.settings,td=todayStats(),all=minis(),L=[];
+  const sum=(a,k)=>a.reduce((s,r)=>s+r[k],0);
+  L.push('너는 확률과 리스크 관리를 도와주는 조언자야. 아래는 내가 "클로브" 가챠 미니게임과 오리파를 하면서 직접 기록한 데이터야.');
+  L.push('','[답변 규칙]',
+    '- 공시 확률을 기준으로 판단하고, 앞선 결과가 다음 결과에 영향을 준다고 가정하지 마 (도박사의 오류 금지).',
+    '- "곧 터진다", "나올 때 됐다" 같은 예측은 하지 마.',
+    '- 표본이 적어서 판단하기 어려우면 그렇다고 말해줘.',
+    '- 내가 정한 목표 수익과 손절액 규칙을 기준으로 계속할지 멈출지 판단해줘.',
+    '- 한국어로, 결론부터 짧게 답해줘.');
+  L.push('','[오늘 계획]',`예산 ${fmt(st.seed)}pt / 목표 수익 ${fmt(st.target)}pt / 손절액 ${fmt(st.budget)}pt`);
+  L.push('','[오늘 현황]',`${td.n}회, 사용 ${fmt(td.spent)}pt, 손익 ${sgn(td.net)}pt, 손절까지 ${fmt(Math.max(0,st.budget-td.loss))}pt 남음, 목표까지 ${fmt(Math.max(0,st.target-td.net))}pt 남음`);
+  const sig=signal();
+  L.push(`신호등(${gameById(ui.game).name} 기준): ${['정상','주의','멈춤'][sig.level]}${sig.reasons.length?' - '+sig.reasons.join(' / '):''}`);
+  L.push('','[등급 최소 배수]',GRADES.map((g,i)=>`${g} ×${st.mult[i]}`).join(', ')+' (실제 지급은 이보다 조금 더 많음)');
+  L.push('','[게임별 공시 확률과 내 기록]');
+  st.games.forEach(g=>{
+    const a=all.filter(r=>r.game===g.id);
+    let line=`- ${g.name}: 공시 ${GRADES.map((gr,i)=>gr+' '+g.p[i]+'%').join(', ')} / 공시 최소 환원율 ${pct(minRTP(g))}`;
+    if(a.length){
+      const b=sum(a,'bet'),p=sum(a,'payout'),w=windowStats(g.id);
+      line+=`\n  내 기록 ${a.length}회, 실제 환원율 ${pct(p/b)}, 손익 ${sgn(p-b)}pt, 등급 횟수 ${GRADES.map(gr=>gr+' '+a.filter(r=>r.grade===gr).length).join(', ')}`;
+      line+=`\n  최근 ${w.n}회 본전 이상 ${w.hits}회 (기대 ${w.exp.toFixed(1)}회, 이만큼 이하로 나올 확률 ${pct(w.tail)}), 현재 연속 꽝 ${w.streak}회`;
+    }else line+='\n  내 기록 없음';
+    L.push(line);
+  });
+  const em=effMult();
+  L.push('','[등급별 실제 배수 (실수령 기록 기준)]',GRADES.map((g,i)=>em[i].learned?`${g} ×${em[i].m.toFixed(2)}(${em[i].n}건)`:`${g} 기록 ${em[i].n}건(부족)`).join(', '));
+  if(ui.plan&&!ui.plan.running&&ui.plan.rows.length){
+    const top=ui.plan.rows.slice().sort((a,b)=>b.pWin-a.pWin).slice(0,5);
+    L.push('',`[모의 계산 결과: 목표 ${fmt(ui.plan.target)}pt / 손절 ${fmt(ui.plan.limit)}pt, 조합마다 3,000회, 목표 달성 확률 상위 5개]`,
+      ...top.map(r=>`- ${r.game} ${fmt(r.bet)}pt: 목표 달성 ${pct(r.pWin)}, 손절 ${pct(r.pLose)}, 평균 손익 ${sgn(r.avgNet)}pt, 평균 ${Math.round(r.avgRounds)}판`));
+  }
+  const ori=S.records.filter(r=>r.kind==='oripa');
+  if(ori.length){const b=sum(ori,'bet'),p=sum(ori,'payout');L.push('','[오리파 기록]',`${ori.length}건, 환원율 ${pct(p/b)}, 손익 ${sgn(p-b)}pt`)}
+  const recent=S.records.slice(-20);
+  if(recent.length)L.push('','[최근 기록 20건, 오래된 순]',...recent.map(r=>`${tstr(r.t)} ${r.kind==='mini'?gameById(r.game).name:'오리파 '+(r.name||'')} ${fmt(r.bet)}pt → ${r.grade||'-'} ${fmt(r.payout)}pt${r.est?'(추정)':''}`));
+  L.push('','[질문]',q||DEFAULT_Q);
+  return L.join('\n');
+}
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}
+  catch(e){const ta=$('#aiPrompt');if(ta){ta.value=t;ta.select();try{return document.execCommand('copy')}catch(_){}}return false}
+}
+function viewAi(){
+  const q=ui.aiQ??DEFAULT_Q;
+  return`
+  <section class="panel"><h2>Gemini에게 물어보기</h2>
+    <div class="lbl">질문</div><textarea id="aiQ" rows="3">${esc(q)}</textarea>
+    <div class="row" style="margin-top:10px"><button class="on" data-act="askGemini">복사하고 Gemini 열기</button><button data-act="copyPrompt">복사만</button></div>
+    <div class="note">버튼을 누르면 아래 내용이 클립보드에 복사돼요. Gemini 입력창에 붙여넣기(Ctrl+V)만 하면 돼요. 대화를 계정에 남기지 않으려면 Gemini에서 임시 채팅을 켠 뒤 붙여넣으세요.</div>
+  </section>
+  <section class="panel"><h2>보낼 내용 미리보기</h2>
+    <textarea id="aiPrompt" rows="22" readonly>${esc(buildPrompt(q))}</textarea>
+    <div class="note">이름이나 계정 같은 개인 정보 없이 숫자 기록만 들어가요. '추천 전략' 탭에서 계산을 먼저 돌리면 모의 계산 결과도 함께 들어가요.</div>
+  </section>`;
+}
+
+function viewOri(){
+  const rs=S.records.filter(r=>r.kind==='oripa');
+  const bucket=r=>{if(!r.total)return'모름';const q=1-r.remaining/r.total;return q<0.25?'0~25%':q<0.5?'25~50%':q<0.75?'50~75%':'75~100%'};
+  const simple=(keyFn,label)=>{const m=new Map();rs.forEach(r=>{const k=keyFn(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)});
+    if(!m.size)return'<div class="mute">기록이 없어요.</div>';
+    return`<div class="wrap"><table><tr><th>${label}</th><th>횟수</th><th>사용</th><th>손익</th><th>환원율</th></tr>${[...m.keys()].sort().map(k=>{const a=m.get(k),b=a.reduce((s,r)=>s+r.bet,0),p=a.reduce((s,r)=>s+r.payout,0);
+      return`<tr class="${a.length<30?'thin':''}"><td>${esc(k)}</td><td>${a.length}</td><td>${fmt(b)}</td><td class="${cls(p-b)}">${sgn(p-b)}</td><td>${pct(p/b)}</td></tr>`}).join('')}</table></div>`};
+  return`
+  <section class="panel"><h2>오리파 기록</h2>
+    <div class="form">
+      <div><div class="lbl">오리파 이름</div><input id="oName" list="oNames" value="${esc(ui.oName||'')}"><datalist id="oNames">${[...new Set(rs.map(r=>r.name))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+      <div><div class="lbl">1회 가격 (pt)</div><input id="oPrice" type="number" min="0" value="${ui.oPrice||''}"></div>
+      <div><div class="lbl">뽑은 횟수</div><input id="oCount" type="number" min="1" value="1"></div>
+      <div><div class="lbl">결과 (등급/카드명)</div><input id="oGrade"></div>
+      <div><div class="lbl">받은 가치 합계 (pt)</div><input id="oValue" type="number" min="0"></div>
+      <div><div class="lbl">뽑기 전 남은 수량</div><input id="oRemain" type="number" min="0"></div>
+      <div><div class="lbl">전체 수량</div><input id="oTotal" type="number" min="0" value="${ui.oTotal||''}"></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="on" data-act="addOri">기록</button></div>
+    <div class="note">남은 수량을 적어두면 오리파 진행률(얼마나 팔렸는지)에 따라 결과가 달랐는지 볼 수 있어요.</div>
+  </section>
+  <section class="panel"><h2>진행률별</h2>${simple(bucket,'판매 진행률')}</section>
+  <section class="panel"><h2>오리파별</h2>${simple(r=>r.name||'(이름 없음)','오리파')}</section>`;
+}
+
+function viewList(){
+  const rs=S.records.slice().reverse().slice(0,500);
+  return`
+  <section class="panel"><h2>데이터</h2>
+    <div class="row">
+      <button data-act="expJson">암호화 백업</button>
+      <button data-act="expCsv">CSV 내보내기 (암호화 안 됨)</button>
+      <button data-act="imp">백업 불러오기</button>
+      <button class="danger" data-act="reset">전체 삭제</button>
+    </div>
+    <div class="note">기록은 이 PC의 앱 전용 저장소에 비밀번호로 암호화돼 있어요. 앱 데이터가 지워지면 사라지니 가끔 암호화 백업을 받아두세요. CSV는 누구나 열 수 있는 일반 파일이에요. 총 ${S.records.length}건.</div>
+  </section>
+  <section class="panel"><h2>전체 기록 (최근 500건)</h2>
+    ${rs.length?`<div class="wrap"><table><tr><th>시간</th><th>종류</th><th>게임/오리파</th><th>금액</th><th>결과</th><th>실수령</th><th>손익</th><th></th></tr>
+    ${rs.map(r=>`<tr><td>${tstr(r.t)}</td><td>${r.kind==='mini'?'미니게임':'오리파'}</td><td>${esc(r.kind==='mini'?gameById(r.game).name:r.name)}</td><td>${fmt(r.bet)}</td><td>${esc(r.grade)}</td><td>${fmt(r.payout)}${r.est?' <span class="mute small">추정</span>':''}</td><td class="${cls(r.payout-r.bet)}">${sgn(r.payout-r.bet)}</td><td><button class="danger" data-act="del" data-id="${r.id}">삭제</button></td></tr>`).join('')}
+    </table></div>`:'<div class="mute">기록이 없어요.</div>'}
+  </section>`;
+}
+
+function viewSet(){
+  const st=S.settings;
+  return`
+  <section class="panel"><h2>기본</h2>
+    <div class="form">
+      <div><div class="lbl">손절액 (하루 손실 한도, pt)</div><input name="budget" type="number" min="0" value="${st.budget}"></div>
+      <div><div class="lbl">목표 수익 (pt)</div><input name="target" type="number" min="0" value="${st.target}"></div>
+      <div><div class="lbl">예산 (보유 pt)</div><input name="seed" type="number" min="0" value="${st.seed}"></div>
+      <div><div class="lbl">최근 흐름 판단 횟수</div><input name="windowN" type="number" min="5" max="200" value="${st.windowN}"></div>
+      <div style="grid-column:1/-1"><div class="lbl">금액 버튼 (쉼표로 구분)</div><input name="bets" value="${st.bets.join(', ')}"></div>
+    </div>
+  </section>
+  <section class="panel"><h2>등급별 최소 배수</h2>
+    <div class="wrap"><table><tr>${GRADES.map(g=>`<th style="text-align:center">${g}</th>`).join('')}</tr>
+    <tr>${st.mult.map((m,i)=>`<td><input name="mult${i}" type="number" step="0.01" value="${m}"></td>`).join('')}</tr></table></div>
+    <div class="note">배수 1 이상인 등급을 "본전 이상"으로 계산해요.</div>
+  </section>
+  <section class="panel"><h2>게임별 공시 확률 (%)</h2>
+    <div class="wrap"><table><tr><th>게임</th>${GRADES.map(g=>`<th style="text-align:center">${g}</th>`).join('')}<th>합계</th></tr>
+    ${st.games.map(g=>{const sum=g.p.reduce((a,b)=>a+b,0);return`<tr><td><input name="name_${g.id}" value="${esc(g.name)}" style="min-width:110px"></td>${g.p.map((p,i)=>`<td><input name="p_${g.id}_${i}" type="number" step="0.1" value="${p}" style="min-width:64px"></td>`).join('')}<td class="${Math.abs(sum-100)>0.05?'lo':''}">${sum.toFixed(1)}</td></tr>`}).join('')}
+    </table></div>
+  </section>
+  <section class="panel"><h2>보안</h2>
+    <div class="form">
+      <div><div class="lbl">자동 잠금 (분, 0이면 끔)</div><input name="autoLockMin" type="number" min="0" value="${st.autoLockMin}"></div>
+      <div><div class="lbl">새 비밀번호</div><input id="npw1" type="password" autocomplete="new-password"></div>
+      <div><div class="lbl">새 비밀번호 확인</div><input id="npw2" type="password" autocomplete="new-password"></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button data-act="changePw">비밀번호 바꾸기</button></div>
+    <div class="note">자동 잠금 시간은 아래 '설정 저장'으로 저장돼요. 비밀번호를 바꿔도 예전에 받아둔 암호화 백업은 예전 비밀번호로 열어야 해요.</div>
+  </section>
+  <div class="row"><button class="on" data-act="saveSet">설정 저장</button><button data-act="defSet">기본값으로</button></div>`;
+}
+
+function render(){
+  $('#nav').style.display=ui.locked?'none':'';
+  $('#hdrBtns').style.display=ui.locked?'none':'flex';
+  if(ui.locked){$('#view').innerHTML=viewLock();const p=$('#pw1');if(p)p.focus();return}
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===ui.tab));
+  $('#view').innerHTML={rec:viewRec,plan:viewPlan,ai:viewAi,ana:viewAna,ori:viewOri,list:viewList,set:viewSet}[ui.tab]();
+}
+
+function toast(html,undo){
+  const t=$('#toast');t.innerHTML=html+(undo?' <button data-act="undo">되돌리기</button>':'');t.style.display='flex';
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',5000);
+}
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+document.addEventListener('click',async e=>{
+  const tab=e.target.closest('nav button');if(tab){ui.tab=tab.dataset.tab;render();return}
+  const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
+  const act=b.dataset.act,st=S.settings;
+  if(act==='game'){ui.game=b.dataset.id;render()}
+  else if(act==='bet'){ui.bet=Number(b.dataset.v);render()}
+  else if(act==='grade'){
+    const i=Number(b.dataset.i),bet=Number($('#betCustom').value)||ui.bet,raw=$('#payout').value.trim();
+    if(!(bet>0)){toast('금액을 입력해 주세요.');return}
+    const est=raw==='',payout=est?bet*st.mult[i]:Number(raw);
+    const r={id:newId(),t:Date.now(),kind:'mini',game:ui.game,bet,grade:GRADES[i],payout,est};
+    S.records.push(r);lastId=r.id;ui.bet=bet;save();render();
+    toast(`${esc(gameById(r.game).name)} ${fmt(bet)} → <b>${r.grade}</b> ${est?'(실수령 추정)':fmt(payout)+'pt'}`,true);
+  }
+  else if(act==='runPlan'){
+    const v=n=>Number(document.querySelector(`[name="${n}"]`).value)||0;
+    st.seed=Math.max(0,v('seed'));st.target=Math.max(0,v('target'));st.budget=Math.max(0,v('budget'));
+    save();runPlan();
+  }
+  else if(act==='lock')lock();
+  else if(act==='openOripa')window.open('https://oripainfo.com/','oripainfo');
+  else if(act==='askGemini'||act==='copyPrompt'){
+    const ok=await copyText(buildPrompt(ui.aiQ??DEFAULT_Q));
+    if(act==='askGemini')window.open('https://gemini.google.com/app','_blank');
+    toast(ok?'복사했어요. Gemini 입력창에 Ctrl+V로 붙여넣으세요.':'자동 복사가 안 됐어요. 미리보기 내용을 직접 복사해 주세요.');
+  }
+  else if(act==='changePw'){
+    const a=$('#npw1').value,b2=$('#npw2').value;
+    if(a.length<4){toast('비밀번호는 4자 이상으로 정해주세요.');return}
+    if(a!==b2){toast('두 비밀번호가 달라요.');return}
+    const salt=crypto.getRandomValues(new Uint8Array(16));
+    cryptoKey=await deriveKey(a,salt);vaultSalt=salt;save();await saveChain;
+    render();toast('비밀번호를 바꿨어요.');
+  }
+  else if(act==='undo'){S.records=S.records.filter(r=>r.id!==lastId);lastId=null;save();render();$('#toast').style.display='none'}
+  else if(act==='addOri'){
+    const price=Number($('#oPrice').value),cnt=Math.max(1,Number($('#oCount').value)||1),val=Number($('#oValue').value);
+    if(!(price>0)||$('#oValue').value===''){toast('가격과 받은 가치를 입력해 주세요.');return}
+    const rem=$('#oRemain').value===''?null:Number($('#oRemain').value),tot=$('#oTotal').value===''?null:Number($('#oTotal').value);
+    const r={id:newId(),t:Date.now(),kind:'oripa',name:$('#oName').value.trim(),bet:price*cnt,count:cnt,grade:$('#oGrade').value.trim(),payout:val,remaining:rem,total:tot};
+    S.records.push(r);lastId=r.id;ui.oName=r.name;ui.oPrice=price;ui.oTotal=tot||'';save();render();
+    toast(`오리파 ${esc(r.name)} ${cnt}회 기록`,true);
+  }
+  else if(act==='del'){if(confirm('이 기록을 삭제할까요?')){S.records=S.records.filter(r=>r.id!==b.dataset.id);save();render()}}
+  else if(act==='expJson'){await saveChain;download(`clove-backup-${dayKey(Date.now())}.json`,localStorage.getItem(VKEY),'application/json')}
+  else if(act==='expCsv'){
+    if(!confirm('CSV는 암호화되지 않아서 파일을 연 사람은 누구나 내용을 볼 수 있어요. 내보낼까요?'))return;
+    const head='time,kind,game,bet,grade,payout,estimated,remaining,total';
+    const q=s=>`"${String(s??'').replace(/"/g,'""')}"`;
+    const rows=S.records.map(r=>[new Date(r.t).toISOString(),r.kind,q(r.kind==='mini'?gameById(r.game).name:r.name),r.bet,q(r.grade),r.payout,r.est?1:0,r.remaining??'',r.total??''].join(','));
+    download(`clove-${dayKey(Date.now())}.csv`,'﻿'+[head,...rows].join('\n'),'text/csv');
+  }
+  else if(act==='imp')$('#importFile').click();
+  else if(act==='reset'){if(confirm('모든 기록을 삭제할까요? 먼저 암호화 백업을 받아두는 걸 권해요.')){S.records=[];save();render()}}
+  else if(act==='saveSet'){
+    const v=n=>document.querySelector(`[name="${n}"]`).value;
+    st.budget=Math.max(0,Number(v('budget'))||0);
+    st.autoLockMin=Math.max(0,Number(v('autoLockMin'))||0);
+    st.target=Math.max(0,Number(v('target'))||0);
+    st.seed=Math.max(0,Number(v('seed'))||0);
+    st.windowN=Math.min(200,Math.max(5,Number(v('windowN'))||20));
+    const bets=v('bets').split(',').map(s=>Number(s.trim())).filter(n=>n>0);if(bets.length)st.bets=bets;
+    st.mult=GRADES.map((_,i)=>Number(v('mult'+i))||0);
+    st.games.forEach(g=>{g.name=v('name_'+g.id)||g.name;g.p=GRADES.map((_,i)=>Number(v(`p_${g.id}_${i}`))||0)});
+    save();render();toast('설정을 저장했어요.');
+  }
+  else if(act==='defSet'){if(confirm('설정을 기본값으로 되돌릴까요? 기록은 그대로예요.')){S.settings=clone(DEFAULT);save();render()}}
+});
+document.addEventListener('change',e=>{
+  if(e.target.dataset.act==='agame'){ui.agame=e.target.value;render()}
+});
+$('#importFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||ui.locked)return;
+  let d;
+  try{d=JSON.parse(await f.text())}catch(err){toast('불러오지 못했어요. 이 앱에서 받은 백업 파일인지 확인해 주세요.');return}
+  if(d&&d.ct&&d.iv&&d.salt){
+    const pw=await askPassword('이 백업을 만들 때 쓰던 비밀번호를 입력해 주세요.');
+    if(pw===null)return;
+    try{d=await openVault(await deriveKey(pw,unb64(d.salt)),d)}catch(err){toast('비밀번호가 맞지 않아요.');return}
+  }
+  if(!d||!Array.isArray(d.records)){toast('불러오지 못했어요. 이 앱에서 받은 백업 파일인지 확인해 주세요.');return}
+  const ids=new Set(S.records.map(r=>r.id));
+  const add=d.records.filter(r=>!ids.has(r.id));
+  S.records=[...S.records,...add].sort((a,b)=>a.t-b.t);
+  if(d.settings&&confirm('백업 파일의 설정도 불러올까요?'))S.settings=normalize(d).settings;
+  save();render();toast(`${add.length}건을 불러왔어요.`);
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='aiQ'){ui.aiQ=e.target.value;const p=$('#aiPrompt');if(p)p.value=buildPrompt(ui.aiQ)}
+});
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='lockForm')return;
+  e.preventDefault();
+  const pw=$('#pw1').value,raw=localStorage.getItem(VKEY);
+  if(raw){
+    try{
+      const v=JSON.parse(raw),salt=unb64(v.salt),key=await deriveKey(pw,salt);
+      S=normalize(await openVault(key,v));cryptoKey=key;vaultSalt=salt;unlocked();
+    }catch(err){toast('비밀번호가 맞지 않아요.');$('#pw1').value='';$('#pw1').focus()}
+    return;
+  }
+  if(pw.length<4){toast('비밀번호는 4자 이상으로 정해주세요.');return}
+  if(pw!==$('#pw2').value){toast('두 비밀번호가 달라요.');return}
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  cryptoKey=await deriveKey(pw,salt);vaultSalt=salt;
+  let old=null;try{old=JSON.parse(localStorage.getItem(KEY))}catch(_){}
+  S=normalize(old);save();await saveChain;
+  if(localStorage.getItem(VKEY))localStorage.removeItem(KEY);   // 암호화 저장이 끝난 뒤에만 예전 평문 기록을 지워요
+  unlocked();
+});
+// 자동 잠금
+['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},true));
+setInterval(()=>{if(!ui.locked&&S.settings.autoLockMin>0&&Date.now()-lastAct>S.settings.autoLockMin*60000)lock()},15000);
+
+if(window.crypto&&crypto.subtle)render();
+else{
+  $('#nav').style.display='none';$('#hdrBtns').style.display='none';
+  $('#view').innerHTML='<section class="panel lockbox">이 창에서는 암호화 기능을 쓸 수 없어요. PC에서는 바탕화면의 Clove Tracker 아이콘으로, 폰에서는 https 주소(GitHub Pages)로 열어주세요.</section>';
+}
+</script>
+</body>
+</html>
