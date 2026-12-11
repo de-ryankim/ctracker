@@ -12,8 +12,9 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,"Malgun Gothic",sans-serif}
 main{max-width:520px;margin:0 auto;padding:6px}
-.bar{display:flex;gap:6px;margin-bottom:6px}
-.bar select{padding:6px 8px}
+.bar{display:grid;grid-template-columns:repeat(5,1fr) auto;gap:3px;margin-bottom:4px}
+.bar button{padding:5px 2px;font-size:13px;white-space:nowrap}
+.bar .bet{padding:5px 8px;border-color:#44505f;font-weight:700}
 .status{display:flex;align-items:center;gap:10px;margin:6px 0 2px;font-size:14px}
 .status b{cursor:pointer}
 .undo{margin-left:auto;padding:4px 10px;font-size:13px}
@@ -31,8 +32,8 @@ button.danger{border-color:#6b2a2a;color:#ff9a94}
 button:disabled{opacity:.4}
 .row{display:flex;gap:6px;align-items:center;margin-bottom:8px}
 .row>*{flex:1}
-.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-.grade{padding:9px 2px;font-size:19px;font-weight:800}
+.grades{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+.grade{padding:6px 0;font-size:16px;font-weight:800}
 .g0{color:#ffd54a}.g1{color:#c58cff}.g2{color:#6cb6ff}.g3{color:#4fd1c5}.g4{color:#7ee787}.g5{color:#b0b8c4}.g6{color:#8b95a3}.g7{color:#5d6672}
 .flow{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
 .chip{width:22px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;font-size:12px;font-weight:700;color:#0b1220}
@@ -56,7 +57,7 @@ button:disabled{opacity:.4}
 const GRADES=['S','A','B','C','D','E','F','G'];
 const MULT=[7,4,2,1.5,1.2,0.6,0.4,0];          // 등급별 최소 배수 (실제로는 조금 더 받음)
 const BETS=[1000,2000,3000,5000];
-const GAMES=[['coin','코인드랍'],['bingo','빙고'],['stoneM','돌깨기 마일드'],['lotto','복권'],['stoneH','돌깨기 하드']];
+const GAMES=[['coin','코인드랍','코인'],['bingo','빙고','빙고'],['stoneM','돌깨기 마일드','마일드'],['lotto','복권','복권'],['stoneH','돌깨기 하드','하드']];
 const PROB={   // 게임별 공시 확률 (S~G, %)
   coin:[2.5,3.5,4.5,6.0,13.5,17.5,16.5,36],
   bingo:[1.8,2.0,3.0,5.5,22.7,27.5,22.5,15], stoneM:[1.8,2.0,3.0,5.5,22.7,27.5,22.5,15],
@@ -76,7 +77,6 @@ const md=t=>{const d=new Date(t);return(d.getMonth()+1)+'/'+d.getDate()};
 const gi=g=>GRADES.indexOf(g);
 const pay=r=>r.payout!=null?r.payout:r.bet*MULT[gi(r.grade)];
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const gameName=id=>(GAMES.find(g=>g[0]===id)||[,id||''])[1];
 
 let D=load();
 function load(){
@@ -174,8 +174,8 @@ function render(){
   $('#app').innerHTML=`
   ${oldVault?`<div class="card"><div style="margin-bottom:8px">예전 버전에서 저장한 기록이 있어요.</div><button class="on" data-act="migrate" style="width:100%">예전 비밀번호 넣고 가져오기</button></div>`:''}
   <div class="bar">
-    <select data-act="game" style="flex:1">${GAMES.map(([id,n])=>`<option value="${id}" ${id===D.game?'selected':''}>${n}</option>`).join('')}</select>
-    <select data-act="betSel">${BETS.map(b=>`<option value="${b}" ${b===D.bet?'selected':''}>${b/1000}천</option>`).join('')}</select>
+    ${GAMES.map(([id,,short])=>`<button class="${id===D.game?'on':''}" data-act="game" data-id="${id}">${short}</button>`).join('')}
+    <button class="bet" data-act="bet">${D.bet/1000}천</button>
   </div>
   <div class="grades">${GRADES.map((g,i)=>`<button class="grade g${i}" data-act="add" data-i="${i}">${g}</button>`).join('')}</div>
   <div class="status">
@@ -216,6 +216,8 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
   const act=b.dataset.act;
   if(act==='why'){showWhy=!showWhy;render()}
+  else if(act==='game'){D.game=b.dataset.id;save();render()}
+  else if(act==='bet'){D.bet=BETS[(BETS.indexOf(D.bet)+1)%BETS.length];save();render()}
   else if(act==='add'){
     const sid=currentSid()||'s'+Date.now().toString(36);
     D.newNext=false;
@@ -227,10 +229,6 @@ document.addEventListener('click',async e=>{
     const v=JSON.parse(localStorage.getItem(OLD_VAULT));const d=await openOldVault(v);if(!d)return;
     const n=merge(convert(d.records));localStorage.removeItem(OLD_VAULT);render();toast(`${n}건을 가져왔어요.`);
   }
-});
-document.addEventListener('change',e=>{
-  if(e.target.dataset.act==='game'){D.game=e.target.value;save()}
-  if(e.target.dataset.act==='betSel'){D.bet=Number(e.target.value);save()}
 });
 
 // 예전 버전의 평문 기록이 있으면 자동으로 옮겨요
