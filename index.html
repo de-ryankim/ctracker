@@ -11,7 +11,13 @@
 :root{--bg:#111418;--panel:#1a1f26;--line:#2a313b;--text:#e6e9ee;--mute:#8b95a3;--pos:#3fb950;--neg:#f85149;--acc:#58a6ff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,"Malgun Gothic",sans-serif}
-main{max-width:520px;margin:0 auto;padding:10px}
+main{max-width:520px;margin:0 auto;padding:6px}
+.bar{display:flex;gap:6px;margin-bottom:6px}
+.bar select{padding:6px 8px}
+.status{display:flex;align-items:center;gap:10px;margin:6px 0 2px;font-size:14px}
+.status b{cursor:pointer}
+.undo{margin-left:auto;padding:4px 10px;font-size:13px}
+.why{margin:6px 0 0;padding-left:18px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .lbl{color:var(--mute);font-size:12px;margin-bottom:4px}
 .now{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -25,8 +31,8 @@ button.danger{border-color:#6b2a2a;color:#ff9a94}
 button:disabled{opacity:.4}
 .row{display:flex;gap:6px;align-items:center;margin-bottom:8px}
 .row>*{flex:1}
-.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
-.grade{padding:14px 2px;font-size:22px;font-weight:800}
+.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.grade{padding:9px 2px;font-size:19px;font-weight:800}
 .g0{color:#ffd54a}.g1{color:#c58cff}.g2{color:#6cb6ff}.g3{color:#4fd1c5}.g4{color:#7ee787}.g5{color:#b0b8c4}.g6{color:#8b95a3}.g7{color:#5d6672}
 .flow{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
 .chip{width:22px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;font-size:12px;font-weight:700;color:#0b1220}
@@ -46,7 +52,6 @@ button:disabled{opacity:.4}
 <body>
 <main id="app"></main>
 <div id="toast"></div>
-<input type="file" id="file" accept=".json" hidden>
 <script>
 const GRADES=['S','A','B','C','D','E','F','G'];
 const MULT=[7,4,2,1.5,1.2,0.6,0.4,0];          // 등급별 최소 배수 (실제로는 조금 더 받음)
@@ -168,36 +173,20 @@ function render(){
   const A=cur.length?analyze(cur,past):null;
   $('#app').innerHTML=`
   ${oldVault?`<div class="card"><div style="margin-bottom:8px">예전 버전에서 저장한 기록이 있어요.</div><button class="on" data-act="migrate" style="width:100%">예전 비밀번호 넣고 가져오기</button></div>`:''}
-  <div class="card">
-    <div class="lbl" style="display:flex;justify-content:space-between"><span>이번 판${sid?` · ${hm(cur[0].t)} 시작`:''}</span>${A?`<b class="${VERDICT[A.level][1]}">● ${VERDICT[A.level][0]}</b>`:''}</div>
-    <div class="now"><span class="net ${cls(s.net)}">${sgn(s.net)}</span><span class="mute small">${s.n}회 · 사용 ${fmt(s.bet)} · 받음 ${fmt(s.got)}</span></div>
-    ${spark(cur)}
-    <div class="flow">${cur.length?cur.map(r=>chip(r)).join(''):'<span class="mute small">등급을 누르면 이번 판이 시작돼요</span>'}</div>
-    ${cur.length?`<div class="small mute" style="margin-top:4px">본전 이상(D 이상) ${s.hits}/${s.n}회</div>`:''}
+  <div class="bar">
+    <select data-act="game" style="flex:1">${GAMES.map(([id,n])=>`<option value="${id}" ${id===D.game?'selected':''}>${n}</option>`).join('')}</select>
+    <select data-act="betSel">${BETS.map(b=>`<option value="${b}" ${b===D.bet?'selected':''}>${b/1000}천</option>`).join('')}</select>
   </div>
-  <div class="card">
-    <div class="row">
-      <select data-act="game">${GAMES.map(([id,n])=>`<option value="${id}" ${id===D.game?'selected':''}>${n}</option>`).join('')}</select>
-    </div>
-    <div class="row">${BETS.map(b=>`<button class="${b===D.bet?'on':''}" data-act="bet" data-v="${b}">${b/1000}천</button>`).join('')}</div>
-    <div class="grades">${GRADES.map((g,i)=>`<button class="grade g${i}" data-act="add" data-i="${i}">${g}</button>`).join('')}</div>
-    <div class="row">
-      <button class="danger" data-act="undo" ${last?'':'disabled'} style="flex:2">${last?`취소 (${fmt(last.bet)} ${last.grade})`:'취소'}</button>
-      <button data-act="new" ${sid?'':'disabled'}>새 판</button>
-    </div>
+  <div class="grades">${GRADES.map((g,i)=>`<button class="grade g${i}" data-act="add" data-i="${i}">${g}</button>`).join('')}</div>
+  <div class="status">
+    ${A?`<b class="${VERDICT[A.level][1]}" data-act="why">● ${VERDICT[A.level][0]}</b>`:'<span class="mute">● 대기</span>'}
+    <span class="${cls(s.net)}">${sgn(s.net)}</span><span class="mute">${s.n}회</span>
+    <button class="undo" data-act="undo" ${last?'':'disabled'}>↶ 취소</button>
   </div>
-  <div class="card">
-    <div class="lbl">흐름 판정</div>
-    ${A?`<div class="verdict ${VERDICT[A.level][1]}">${VERDICT[A.level][0]}</div>
-      ${A.reasons.length?`<ul class="small" style="margin:6px 0;padding-left:18px">${A.reasons.map(r=>`<li>${r}</li>`).join('')}</ul>`:''}
-      <div class="small mute">본전 이상 ${A.s.hits}회 (공시 기준 평균 ${A.exp.toFixed(1)}회)</div>`
-    :'<div class="mute small">이번 판을 시작하면 판정이 나와요.</div>'}
-    <div class="small mute" style="margin-top:6px">지난 ${past.length}판 중 이득 ${wins}판 · 전체 누적 <b class="${cls(total.net)}">${sgn(total.net)}</b></div>
-    <div class="note" style="margin:6px 0 0">다음 결과를 맞히는 게 아니라, 이번 판이 공시 확률과 내 지난 판들에 비해 어떤지 보여줘요.</div>
-  </div>
-  <div class="foot"><button data-act="export">백업 받기</button><button data-act="import">백업 불러오기</button></div>
-  <div class="note">손익은 등급별 최소 배수(S×7 A×4 B×2 C×1.5 D×1.2 E×0.6 F×0.4 G×0)로 계산한 추정이에요. 실제로는 조금 더 받아요. 30분 넘게 기록이 없으면 다음 기록부터 새 판이에요.</div>`;
+  <div class="flow">${cur.map(r=>chip(r)).join('')}</div>
+  ${showWhy&&A?`<ul class="small why">${(A.reasons.length?A.reasons:['특별히 이상한 흐름은 없어요.']).map(r=>`<li>${r}</li>`).join('')}<li class="mute">지난 ${past.length}판 중 이득 ${wins}판 · 누적 ${sgn(total.net)}</li></ul>`:''}`;
 }
+let showWhy=false;
 
 let toastTimer;
 function toast(m){const t=$('#toast');t.innerHTML=m;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',2500)}
@@ -226,7 +215,7 @@ async function openOldVault(v){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
   const act=b.dataset.act;
-  if(act==='bet'){D.bet=Number(b.dataset.v);save();render()}
+  if(act==='why'){showWhy=!showWhy;render()}
   else if(act==='add'){
     const sid=currentSid()||'s'+Date.now().toString(36);
     D.newNext=false;
@@ -234,23 +223,14 @@ document.addEventListener('click',async e=>{
     save();render();
   }
   else if(act==='undo'){const r=D.records.pop();if(!r)return;save();render();toast(`취소했어요: ${fmt(r.bet)} ${r.grade}`)}
-  else if(act==='new'){D.newNext=true;save();render();toast('다음 기록부터 새 판이에요.')}
-  else if(act==='export'){const d=new Date();download(`clove-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}.json`,JSON.stringify({v:2,records:D.records}))}
-  else if(act==='import')$('#file').click();
   else if(act==='migrate'){
     const v=JSON.parse(localStorage.getItem(OLD_VAULT));const d=await openOldVault(v);if(!d)return;
     const n=merge(convert(d.records));localStorage.removeItem(OLD_VAULT);render();toast(`${n}건을 가져왔어요.`);
   }
 });
-document.addEventListener('change',async e=>{
-  if(e.target.dataset.act==='game'){D.game=e.target.value;save();return}
-  if(e.target.id!=='file')return;
-  const f=e.target.files[0];e.target.value='';if(!f)return;
-  let d;try{d=JSON.parse(await f.text())}catch(_){toast('불러오지 못했어요.');return}
-  if(d&&d.ct&&d.iv&&d.salt){d=await openOldVault(d);if(!d)return}
-  if(!d||!Array.isArray(d.records)){toast('이 앱의 백업 파일이 아니에요.');return}
-  const rs=d.v===2?d.records:convert(d.records);
-  const n=merge(rs);render();toast(`${n}건을 불러왔어요.`);
+document.addEventListener('change',e=>{
+  if(e.target.dataset.act==='game'){D.game=e.target.value;save()}
+  if(e.target.dataset.act==='betSel'){D.bet=Number(e.target.value);save()}
 });
 
 // 예전 버전의 평문 기록이 있으면 자동으로 옮겨요
