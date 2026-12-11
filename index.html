@@ -19,6 +19,10 @@ main{max-width:520px;margin:0 auto;padding:6px}
 .status b{cursor:pointer}
 .undo{margin-left:auto;padding:4px 10px;font-size:13px}
 .why{margin:6px 0 0;padding-left:18px}
+.grow{display:flex;gap:6px;align-items:flex-start;margin-top:6px}
+.gl{width:44px;flex:none;font-size:11px;line-height:1.3;color:var(--mute);padding-top:3px;cursor:pointer}
+.grow.sel .gl{color:var(--acc);font-weight:700}
+.grow .flow{margin-top:0;flex:1}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .lbl{color:var(--mute);font-size:12px;margin-bottom:4px}
 .now{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -108,18 +112,34 @@ function sessions(){const m=new Map();for(const r of D.records){if(!m.has(r.sid)
 function stat(rs){const bet=rs.reduce((a,r)=>a+r.bet,0),got=rs.reduce((a,r)=>a+pay(r),0);return{n:rs.length,bet,got,net:got-bet,hits:rs.filter(r=>MULT[gi(r.grade)]>=1).length}}
 const pHit=g=>(PROB[g]||PROB.coin).slice(0,5).reduce((a,b)=>a+b,0)/100;   // 본전 이상(S~D) 확률
 // 게임마다 확률이 달라도 되는 "본전 이상이 k회 이하로 나올 확률"
-function tailLE(rs,k){
+const pBig=g=>(PROB[g]||PROB.coin).slice(0,3).reduce((a,b)=>a+b,0)/100;   // 큰 당첨(S~B) 확률
+const isBig=r=>gi(r.grade)<=2;
+// 큰 당첨 가뭄: 이 게임에서 마지막 B 이상 이후 몇 회째인지 (판 구분 없이)
+function drought(game){
+  const rs=D.records.filter(r=>r.game===game);let n=0;
+  for(let i=rs.length-1;i>=0&&!isBig(rs[i]);i--)n++;
+  return{n,prob:Math.pow(1-pBig(game),n)};
+}
+function tailLE(rs,k,pf=pHit){
   let dp=[1];
-  for(const r of rs){const p=pHit(r.game),nd=new Array(dp.length+1).fill(0);for(let i=0;i<dp.length;i++){nd[i]+=dp[i]*(1-p);nd[i+1]+=dp[i]*p}dp=nd}
+  for(const r of rs){const p=pf(r.game),nd=new Array(dp.length+1).fill(0);for(let i=0;i<dp.length;i++){nd[i]+=dp[i]*(1-p);nd[i+1]+=dp[i]*p}dp=nd}
   return Math.min(1,dp.slice(0,k+1).reduce((a,b)=>a+b,0));
 }
 const netPath=rs=>{let c=0;return rs.map(r=>c+=pay(r)-r.bet)};
 const pctTxt=x=>(x*100).toFixed(x<0.1?1:0)+'%';
 
-// 이번 판을 공시 확률과 내 지난 판들에 비교해서 판정
-function analyze(cur,past){
+// 이번 판의 한 게임 기록을 공시 확률과 같은 게임의 지난 판들에 비교해서 판정
+function analyze(cur,past,game){
   const s=stat(cur),n=s.n,reasons=[];let level=1;
   const up=l=>{level=Math.max(level,l)};
+  // 큰 당첨(B 이상): 가뭄 길이 + 이번 판 횟수
+  const dr=drought(game),big=cur.filter(isBig).length,expBig=cur.reduce((a,r)=>a+pBig(r.game),0);
+  if(dr.n>=5){
+    const msg=`큰 당첨(B 이상)이 ${dr.n}회째 없어요. 확률대로라면 이렇게 길게 안 나올 확률은 ${pctTxt(dr.prob)}예요.`;
+    if(dr.prob<0.05){up(3);reasons.push(msg)}else if(dr.prob<0.2){up(2);reasons.push(msg)}
+  }
+  const bigTail=n?tailLE(cur,big,pBig):1;
+  if(n>=15&&bigTail<0.2&&big>0)reasons.push(`이번 판 큰 당첨이 ${big}회로 평균(${expBig.toFixed(1)}회)보다 적어요.`);
   const exp=cur.reduce((a,r)=>a+pHit(r.game),0);
   const tail=n?tailLE(cur,s.hits):1;
   const paths=past.map(netPath);
@@ -145,9 +165,9 @@ function analyze(cur,past){
       if(hit.length>=5&&lost/hit.length>=0.5)reasons.push(`지금만큼(${sgn(s.net)}) 올랐던 ${hit.length}판 중 ${lost}판은 결국 마이너스로 끝났어요. 여기서 챙길지 생각해 보세요.`);
     }
   }
-  if(s.net>0&&level<=1&&(n<10||tail>=0.2))level=0;
-  if(n<10&&paths.length<5)reasons.push('아직 기록이 적어서 판정이 약해요. 지난 판이 5판 이상 쌓이면 내 기록과도 비교해요.');
-  return{level,reasons,exp,s};
+  if(s.net>0&&level<=1&&(n<10||tail>=0.2)&&dr.prob>=0.2)level=0;
+  if(n<10&&paths.length<5)reasons.push('아직 기록이 적어서 판정이 약해요. 이 게임으로 지난 판이 5판 이상 쌓이면 내 기록과도 비교해요.');
+  return{level,reasons,exp,s,dr,big,expBig};
 }
 const VERDICT=[['좋음','pos'],['보통','mute'],['나쁨','warn'],['멈춤 권장','neg']];
 
@@ -170,7 +190,13 @@ function render(){
   const total=stat(D.records),pastStats=past.map(stat),wins=pastStats.filter(p=>p.net>0).length;
   const last=D.records[D.records.length-1];
   const oldVault=!D.records.length&&localStorage.getItem(OLD_VAULT);
-  const A=cur.length?analyze(cur,past):null;
+  // 선택한 게임 기준 판정 (지난 판도 같은 게임 기록만)
+  const g=D.game,short=id=>GAMES.find(x=>x[0]===id)[2];
+  const curG=cur.filter(r=>r.game===g),gs=stat(curG);
+  const pastG=past.map(rs=>rs.filter(r=>r.game===g)).filter(rs=>rs.length);
+  const A=curG.length?analyze(curG,pastG,g):null;
+  const dr=drought(g);
+  const shown=GAMES.map(x=>x[0]).filter(id=>id===g||cur.some(r=>r.game===id));
   $('#app').innerHTML=`
   ${oldVault?`<div class="card"><div style="margin-bottom:8px">예전 버전에서 저장한 기록이 있어요.</div><button class="on" data-act="migrate" style="width:100%">예전 비밀번호 넣고 가져오기</button></div>`:''}
   <div class="bar">
@@ -180,11 +206,14 @@ function render(){
   <div class="grades">${GRADES.map((g,i)=>`<button class="grade g${i}" data-act="add" data-i="${i}">${g}</button>`).join('')}</div>
   <div class="status">
     ${A?`<b class="${VERDICT[A.level][1]}" data-act="why">● ${VERDICT[A.level][0]}</b>`:'<span class="mute">● 대기</span>'}
-    <span class="${cls(s.net)}">${sgn(s.net)}</span><span class="mute">${s.n}회</span>
+    <span>${short(g)} <span class="${cls(gs.net)}">${sgn(gs.net)}</span> <span class="mute">${gs.n}회</span></span>
     <button class="undo" data-act="undo" ${last?'':'disabled'}>↶ 취소</button>
   </div>
-  <div class="flow">${cur.map(r=>chip(r)).join('')}</div>
-  ${showWhy&&A?`<ul class="small why">${(A.reasons.length?A.reasons:['특별히 이상한 흐름은 없어요.']).map(r=>`<li>${r}</li>`).join('')}<li class="mute">지난 ${past.length}판 중 이득 ${wins}판 · 누적 ${sgn(total.net)}</li></ul>`:''}`;
+  <div class="small ${dr.prob<0.05?'neg':dr.prob<0.2?'warn':'mute'}">큰 당첨(B↑) ${dr.n?`${dr.n}회째 없음 · 이만큼 안 나올 확률 ${pctTxt(dr.prob)}`:'방금 나옴'}</div>
+  ${shown.map(id=>{const rs=cur.filter(r=>r.game===id),st=stat(rs);return`<div class="grow ${id===g?'sel':''}">
+    <span class="gl" data-act="game" data-id="${id}">${short(id)}<br><span class="${cls(st.net)}">${st.n?sgn(st.net):''}</span></span>
+    <div class="flow">${rs.slice(-60).map(r=>chip(r)).join('')}</div></div>`}).join('')}
+  ${showWhy&&A?`<ul class="small why">${(A.reasons.length?A.reasons:['특별히 이상한 흐름은 없어요.']).map(r=>`<li>${r}</li>`).join('')}<li class="mute">이번 판 전체 ${sgn(s.net)} (${s.n}회) · 지난 ${past.length}판 중 이득 ${wins}판 · 누적 ${sgn(total.net)}</li></ul>`:''}`;
 }
 let showWhy=false;
 
