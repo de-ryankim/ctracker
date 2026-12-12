@@ -168,7 +168,8 @@ function render(){
     <li><b>게임별</b>: ${T.game.verdict} · 잘 나오던 게임 다음 환원 ${T.game.hot.n?pct(T.game.hot.rtp):'-'} (${T.game.hot.n}회) / 안 나오던 게임 다음 ${T.game.cold.n?pct(T.game.cold.rtp):'-'} (${T.game.cold.n}회)</li>
     <li><b>전체</b>: ${T.total.verdict} · 전체가 잘 나오던 때 다음 ${T.total.hot.n?pct(T.total.hot.rtp):'-'} (${T.total.hot.n}회) / 안 나오던 때 다음 ${T.total.cold.n?pct(T.total.cold.rtp):'-'} (${T.total.cold.n}회)</li>
     <li class="mute">"효과 있음"이 나와야 ★ 추천대로 하는 게 내 기록상 이득이었다는 뜻이에요. 양쪽 모두 100회 이상 쌓여야 판단해요. 환원율은 등급별 최소 배수로 추정한 값이에요.</li>
-  </ul>`:''}`;
+  </ul>
+  <button data-act="share" style="width:100%;margin-top:8px;font-size:13px;padding:6px">기록 보내기 (PC 분석용, ${D.records.length}건)</button>`:''}`;
 }
 
 let toastTimer;
@@ -207,6 +208,17 @@ document.addEventListener('click',async e=>{
     save();render();
   }
   else if(act==='undo'){const r=D.records.pop();if(!r)return;save();render();toast(`취소했어요: ${short(r.game)} ${fmt(r.bet)} ${r.grade}`)}
+  else if(act==='share'){
+    // CSV 파일로 공유(카톡 등) → 안 되면 글자로 복사
+    const csv='time,game,bet,grade,session,payout\n'+D.records.map(r=>[r.t,r.game,r.bet,r.grade,r.sid,r.payout??''].join(',')).join('\n');
+    const d=new Date(),name=`clove-records-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.csv`;
+    try{
+      const file=new File([csv],name,{type:'text/csv'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}
+    }catch(err){if(err&&err.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(csv);toast('기록을 복사했어요. 카톡에 붙여넣어 보내주세요.')}
+    catch(_){toast('보내기가 안 됐어요.')}
+  }
   else if(act==='migrate'){
     const v=JSON.parse(localStorage.getItem(OLD_VAULT));const d=await openOldVault(v);if(!d)return;
     const n=merge(convert(d.records));localStorage.removeItem(OLD_VAULT);render();toast(`${n}건을 가져왔어요.`);
