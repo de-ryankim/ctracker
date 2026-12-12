@@ -12,43 +12,29 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,"Malgun Gothic",sans-serif}
 main{max-width:520px;margin:0 auto;padding:6px}
+button{font:inherit;color:inherit;background:#232a33;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:#0b1220;font-weight:700}
+button:disabled{opacity:.4}
 .bar{display:grid;grid-template-columns:repeat(5,1fr) auto;gap:3px;margin-bottom:4px}
 .bar button{padding:5px 2px;font-size:13px;white-space:nowrap}
 .bar .bet{padding:5px 8px;border-color:#44505f;font-weight:700}
-.status{display:flex;align-items:center;gap:10px;margin:6px 0 2px;font-size:14px}
-.status b{cursor:pointer}
-.undo{margin-left:auto;padding:4px 10px;font-size:13px}
-.why{margin:6px 0 0;padding-left:18px}
-.grow{display:flex;gap:6px;align-items:flex-start;margin-top:6px}
-.gl{width:44px;flex:none;font-size:11px;line-height:1.3;color:var(--mute);padding-top:3px;cursor:pointer}
-.grow.sel .gl{color:var(--acc);font-weight:700}
-.grow .flow{margin-top:0;flex:1}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
-.lbl{color:var(--mute);font-size:12px;margin-bottom:4px}
-.now{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.net{font-size:32px;font-weight:800;line-height:1.1}
-.mute{color:var(--mute)}.small{font-size:12px}
-.pos{color:var(--pos)}.neg{color:var(--neg)}.warn{color:#d29922}
-.verdict{font-size:22px;font-weight:800}
-button,select{font:inherit;color:inherit;background:#232a33;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer}
-button.on{background:var(--acc);border-color:var(--acc);color:#0b1220;font-weight:700}
-button.danger{border-color:#6b2a2a;color:#ff9a94}
-button:disabled{opacity:.4}
-.row{display:flex;gap:6px;align-items:center;margin-bottom:8px}
-.row>*{flex:1}
 .grades{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
 .grade{padding:6px 0;font-size:16px;font-weight:800}
 .g0{color:#ffd54a}.g1{color:#c58cff}.g2{color:#6cb6ff}.g3{color:#4fd1c5}.g4{color:#7ee787}.g5{color:#b0b8c4}.g6{color:#8b95a3}.g7{color:#5d6672}
-.flow{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
-.chip{width:22px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;font-size:12px;font-weight:700;color:#0b1220}
-.chip.sm{width:13px;height:16px;font-size:9px;border-radius:3px}
+.status{display:flex;align-items:center;gap:8px;margin:6px 0 2px;font-size:14px;flex-wrap:wrap}
+.undo{margin-left:auto;padding:4px 10px;font-size:13px}
+.grow{display:flex;gap:6px;align-items:flex-start;margin-top:5px}
+.gl{width:62px;flex:none;font-size:12px;line-height:1.3;color:var(--mute);padding-top:2px;cursor:pointer}
+.grow.sel .gl .nm{color:var(--acc);font-weight:700}
+.flow{display:flex;flex-wrap:wrap;gap:2px;flex:1}
+.chip{width:18px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:3px;font-size:11px;font-weight:700;color:#0b1220}
 .c0{background:#ffd54a}.c1{background:#c58cff}.c2{background:#6cb6ff}.c3{background:#4fd1c5}.c4{background:#7ee787}.c5{background:#4a525e;color:#c9d1d9}.c6{background:#353c46;color:#9aa4b1}.c7{background:#232a33;color:#6b7480}
-.sess{border-top:1px solid var(--line);padding:8px 0}
-.sess:first-of-type{border-top:0}
-.sess .top{display:flex;justify-content:space-between;gap:8px}
-.foot{display:flex;gap:6px}
-.foot button{flex:1;font-size:13px}
-.note{font-size:12px;color:var(--mute);margin:8px 2px}
+.mute{color:var(--mute)}.small{font-size:12px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.test{margin-top:8px;font-size:12px;color:var(--mute);cursor:pointer}
+.why{margin:4px 0 0;padding-left:18px;font-size:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.row{display:flex;gap:6px;align-items:center}.row>*{flex:1}
 #toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#232a33;border:1px solid var(--line);border-radius:9px;padding:9px 14px;display:none;z-index:9;font-size:14px}
 .modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:20}
 .modal input{font:inherit;color:var(--text);background:#0f1318;border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
@@ -67,7 +53,9 @@ const PROB={   // 게임별 공시 확률 (S~G, %)
   bingo:[1.8,2.0,3.0,5.5,22.7,27.5,22.5,15], stoneM:[1.8,2.0,3.0,5.5,22.7,27.5,22.5,15],
   lotto:[3.5,4.5,6.0,6.0,5.0,8.0,10.0,57.0], stoneH:[3.5,4.5,6.0,6.0,5.0,8.0,10.0,57.0]
 };
-const GAP=30*60*1000;                            // 30분 넘게 기록이 없으면 새 판
+const GAP=30*60*1000;          // 30분 넘게 기록이 없으면 새 판
+const RECENT=6*3600*1000;      // "지금 흐름"은 최근 6시간 기록으로만 봐요
+const WIN=15,TOTWIN=30;        // 게임별 최근 15회, 전체 최근 30회
 const KEY='clove-simple-v1';
 const OLD_PLAIN='clove-tracker-v1',OLD_VAULT='clove-vault-v1';   // 예전 버전 저장소
 
@@ -76,13 +64,15 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const sgn=n=>(n>0?'+':'')+fmt(n);
 const cls=n=>n>0?'pos':n<0?'neg':'';
-const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-const md=t=>{const d=new Date(t);return(d.getMonth()+1)+'/'+d.getDate()};
 const gi=g=>GRADES.indexOf(g);
 const pay=r=>r.payout!=null?r.payout:r.bet*MULT[gi(r.grade)];
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const short=id=>(GAMES.find(x=>x[0]===id)||[,,id])[2];
+const expRTP=g=>(PROB[g]||PROB.coin).reduce((a,p,i)=>a+p*MULT[i],0)/100;   // 공시 확률대로면 나오는 평균 환원율
+const chip=r=>`<span class="chip c${gi(r.grade)}">${r.grade}</span>`;
+const pct=x=>Math.round(x*100)+'%';
 
-let D=load();
+let D=load(),showWhy=false;
 function load(){
   try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.records))return Object.assign({bet:1000,game:'coin',newNext:false},d)}catch(e){}
   return{records:[],bet:1000,game:'coin',newNext:false};
@@ -102,124 +92,87 @@ function merge(rs){
   const ids=new Set(D.records.map(r=>r.id)),add=rs.filter(r=>!ids.has(r.id));
   D.records=[...D.records,...add].sort((a,b)=>a.t-b.t);save();return add.length;
 }
-
 function currentSid(){
   const last=D.records[D.records.length-1];
   if(!last||D.newNext||Date.now()-last.t>GAP)return null;
   return last.sid;
 }
-function sessions(){const m=new Map();for(const r of D.records){if(!m.has(r.sid))m.set(r.sid,[]);m.get(r.sid).push(r)}return[...m.values()]}
-function stat(rs){const bet=rs.reduce((a,r)=>a+r.bet,0),got=rs.reduce((a,r)=>a+pay(r),0);return{n:rs.length,bet,got,net:got-bet,hits:rs.filter(r=>MULT[gi(r.grade)]>=1).length}}
-const pHit=g=>(PROB[g]||PROB.coin).slice(0,5).reduce((a,b)=>a+b,0)/100;   // 본전 이상(S~D) 확률
-// 게임마다 확률이 달라도 되는 "본전 이상이 k회 이하로 나올 확률"
-const pBig=g=>(PROB[g]||PROB.coin).slice(0,3).reduce((a,b)=>a+b,0)/100;   // 큰 당첨(S~B) 확률
-const isBig=r=>gi(r.grade)<=2;
-// 큰 당첨 가뭄: 이 게임에서 마지막 B 이상 이후 몇 회째인지 (판 구분 없이)
-function drought(game){
-  const rs=D.records.filter(r=>r.game===game);let n=0;
-  for(let i=rs.length-1;i>=0&&!isBig(rs[i]);i--)n++;
-  return{n,prob:Math.pow(1-pBig(game),n)};
-}
-function tailLE(rs,k,pf=pHit){
-  let dp=[1];
-  for(const r of rs){const p=pf(r.game),nd=new Array(dp.length+1).fill(0);for(let i=0;i<dp.length;i++){nd[i]+=dp[i]*(1-p);nd[i+1]+=dp[i]*p}dp=nd}
-  return Math.min(1,dp.slice(0,k+1).reduce((a,b)=>a+b,0));
-}
-const netPath=rs=>{let c=0;return rs.map(r=>c+=pay(r)-r.bet)};
-const pctTxt=x=>(x*100).toFixed(x<0.1?1:0)+'%';
+function stat(rs){const bet=rs.reduce((a,r)=>a+r.bet,0),got=rs.reduce((a,r)=>a+pay(r),0);return{n:rs.length,bet,got,net:got-bet}}
 
-// 이번 판의 한 게임 기록을 공시 확률과 같은 게임의 지난 판들에 비교해서 판정
-function analyze(cur,past,game){
-  const s=stat(cur),n=s.n,reasons=[];let level=1;
-  const up=l=>{level=Math.max(level,l)};
-  // 큰 당첨(B 이상): 가뭄 길이 + 이번 판 횟수
-  const dr=drought(game),big=cur.filter(isBig).length,expBig=cur.reduce((a,r)=>a+pBig(r.game),0);
-  if(dr.n>=5){
-    const msg=`큰 당첨(B 이상)이 ${dr.n}회째 없어요. 확률대로라면 이렇게 길게 안 나올 확률은 ${pctTxt(dr.prob)}예요.`;
-    if(dr.prob<0.05){up(3);reasons.push(msg)}else if(dr.prob<0.2){up(2);reasons.push(msg)}
-  }
-  const bigTail=n?tailLE(cur,big,pBig):1;
-  if(n>=15&&bigTail<0.2&&big>0)reasons.push(`이번 판 큰 당첨이 ${big}회로 평균(${expBig.toFixed(1)}회)보다 적어요.`);
-  const exp=cur.reduce((a,r)=>a+pHit(r.game),0);
-  const tail=n?tailLE(cur,s.hits):1;
-  const paths=past.map(netPath);
-  if(n>=10){
-    if(tail<0.05){up(3);reasons.push(`본전 이상이 ${s.hits}회로 공시 기준 평균(${exp.toFixed(1)}회)보다 많이 적어요. 확률대로라면 이만큼 안 나올 확률은 ${pctTxt(tail)}예요.`)}
-    else if(tail<0.2){up(2);reasons.push(`본전 이상이 공시 기준보다 적게 나오고 있어요 (${s.hits}회 / 평균 ${exp.toFixed(1)}회).`)}
-  }
-  if(n&&paths.length>=5){
-    const atN=paths.filter(p=>p.length>=n).map(p=>p[n-1]);
-    if(atN.length>=5){
-      const worse=atN.filter(v=>v<s.net).length/atN.length;
-      if(worse<0.25){up(2);reasons.push(`같은 ${n}회 시점으로 비교하면 지난 판들 중 하위 ${Math.max(1,Math.round(worse*100))}%예요.`)}
-      else if(worse>=0.75)reasons.push(`같은 ${n}회 시점으로 비교하면 지난 판들 중 상위 ${Math.max(1,Math.round((1-worse)*100))}%예요.`);
-    }
-    if(s.net<0){
-      const hit=paths.filter(p=>Math.min(...p)<=s.net),back=hit.filter(p=>p[p.length-1]>0).length;
-      if(hit.length>=5){
-        const rate=back/hit.length,msg=`지난 판에서 지금처럼 ${sgn(s.net)} 이하로 내려갔던 ${hit.length}판 중 플러스로 끝난 건 ${back}판이에요.`;
-        if(rate<0.2){up(3);reasons.push(msg)}else if(rate<0.4){up(2);reasons.push(msg)}else reasons.push(msg);
+// 흐름: 최근 기록의 환원율을 그 게임의 공시 평균 환원율과 비교
+const LABEL={good:['좋음','pos'],mid:['보통','mute'],bad:['나쁨','neg'],none:['기록 부족','mute']};
+function flowOf(rs){
+  if(rs.length<5)return{key:'none',n:rs.length,ratio:null};
+  const s=stat(rs),exp=rs.reduce((a,r)=>a+expRTP(r.game)*r.bet,0)/s.bet,rtp=s.got/s.bet,ratio=rtp/exp;
+  return{key:ratio>=1.2?'good':ratio>=0.8?'mid':'bad',n:rs.length,rtp,ratio};
+}
+const recentOf=(rs,now,k)=>rs.filter(r=>now-r.t<=RECENT).slice(-k);
+
+// 가설 검증: "잘 나오던 게임(또는 시간)에 하면 다음 결과가 더 좋은가?"
+// 기록마다 직전 흐름(같은 게임 최근 15회 / 전체 최근 30회)이 좋았는지 나빴는지로 나누고, 그 다음 결과의 환원율을 비교해요.
+function momentumTest(){
+  const run=(groups,minPrior)=>{
+    const H=[],C=[];
+    for(const rs of groups){
+      for(let i=0;i<rs.length;i++){
+        const prior=[];
+        for(let j=i-1;j>=0&&prior.length<(minPrior===10?WIN:TOTWIN)&&rs[i].t-rs[j].t<=RECENT;j--)prior.push(rs[j]);
+        if(prior.length<minPrior)continue;
+        (flowOf(prior).ratio>=1?H:C).push(pay(rs[i])/rs[i].bet);
       }
-    }else if(s.net>0){
-      const hit=paths.filter(p=>Math.max(...p)>=s.net),lost=hit.filter(p=>p[p.length-1]<=0).length;
-      if(hit.length>=5&&lost/hit.length>=0.5)reasons.push(`지금만큼(${sgn(s.net)}) 올랐던 ${hit.length}판 중 ${lost}판은 결국 마이너스로 끝났어요. 여기서 챙길지 생각해 보세요.`);
     }
-  }
-  if(s.net>0&&level<=1&&(n<10||tail>=0.2)&&dr.prob>=0.2)level=0;
-  if(n<10&&paths.length<5)reasons.push('아직 기록이 적어서 판정이 약해요. 이 게임으로 지난 판이 5판 이상 쌓이면 내 기록과도 비교해요.');
-  return{level,reasons,exp,s,dr,big,expBig};
-}
-const VERDICT=[['좋음','pos'],['보통','mute'],['나쁨','warn'],['멈춤 권장','neg']];
-
-const chip=(r,sm)=>`<span class="chip c${gi(r.grade)}${sm?' sm':''}">${r.grade}</span>`;
-
-// 이번 판 누적 손익 선
-function spark(rs){
-  if(rs.length<2)return'';
-  let c=0;const pts=[0,...rs.map(r=>c+=pay(r)-r.bet)];
-  const W=300,H=60,mn=Math.min(0,...pts),mx=Math.max(0,...pts),rg=(mx-mn)||1;
-  const x=i=>W*i/(pts.length-1),y=v=>4+(H-8)*(1-(v-mn)/rg);
-  return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:60px;margin-top:6px">
-    <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#44505f" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
-    <polyline fill="none" stroke="${c>=0?'#3fb950':'#f85149'}" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}"/></svg>`;
+    const m=a=>a.reduce((x,y)=>x+y,0)/(a.length||1),v=a=>{const mu=m(a);return a.reduce((x,y)=>x+(y-mu)**2,0)/Math.max(1,a.length-1)};
+    const z=H.length&&C.length?(m(H)-m(C))/Math.sqrt(v(H)/H.length+v(C)/C.length||1):0;
+    let verdict;
+    if(Math.min(H.length,C.length)<100)verdict='아직 모름';
+    // 우연을 효과로 착각하지 않도록 기준을 엄격하게 (z 3 이상, 우연히 걸릴 확률 약 0.3%)
+    else if(z>=3)verdict='효과 있음';
+    else if(z<=-3)verdict='반대 (안 나오던 쪽이 오히려 나았음)';
+    else verdict='효과 없음';
+    return{hot:{n:H.length,rtp:m(H)},cold:{n:C.length,rtp:m(C)},z,verdict};
+  };
+  return{
+    game:run(GAMES.map(([id])=>D.records.filter(r=>r.game===id)),10),
+    total:run([D.records],20)
+  };
 }
 
 function render(){
-  const sid=currentSid(),cur=sid?D.records.filter(r=>r.sid===sid):[],s=stat(cur);
-  const past=sessions().filter(rs=>rs[0].sid!==sid).reverse();
-  const total=stat(D.records),pastStats=past.map(stat),wins=pastStats.filter(p=>p.net>0).length;
+  const now=Date.now(),sid=currentSid(),cur=sid?D.records.filter(r=>r.sid===sid):[],s=stat(cur);
   const last=D.records[D.records.length-1];
   const oldVault=!D.records.length&&localStorage.getItem(OLD_VAULT);
-  // 선택한 게임 기준 판정 (지난 판도 같은 게임 기록만)
-  const g=D.game,short=id=>GAMES.find(x=>x[0]===id)[2];
-  const curG=cur.filter(r=>r.game===g),gs=stat(curG);
-  const pastG=past.map(rs=>rs.filter(r=>r.game===g)).filter(rs=>rs.length);
-  const A=curG.length?analyze(curG,pastG,g):null;
-  const dr=drought(g);
-  const shown=GAMES.map(x=>x[0]).filter(id=>id===g||cur.some(r=>r.game===id));
+  // 전체 흐름 + 게임별 흐름 순위
+  const tot=flowOf(recentOf(D.records,now,TOTWIN));
+  const games=GAMES.map(([id])=>{const rs=recentOf(D.records.filter(r=>r.game===id),now,WIN);return{id,rs,f:flowOf(rs)}});
+  games.sort((a,b)=>(b.f.ratio??-1)-(a.f.ratio??-1));
+  const best=games.find(x=>x.f.key==='good'||x.f.key==='mid');
+  const T=showWhy?momentumTest():null;
   $('#app').innerHTML=`
   ${oldVault?`<div class="card"><div style="margin-bottom:8px">예전 버전에서 저장한 기록이 있어요.</div><button class="on" data-act="migrate" style="width:100%">예전 비밀번호 넣고 가져오기</button></div>`:''}
   <div class="bar">
-    ${GAMES.map(([id,,short])=>`<button class="${id===D.game?'on':''}" data-act="game" data-id="${id}">${short}</button>`).join('')}
+    ${GAMES.map(([id,,nm])=>`<button class="${id===D.game?'on':''}" data-act="game" data-id="${id}">${nm}</button>`).join('')}
     <button class="bet" data-act="bet">${D.bet/1000}천</button>
   </div>
   <div class="grades">${GRADES.map((g,i)=>`<button class="grade g${i}" data-act="add" data-i="${i}">${g}</button>`).join('')}</div>
   <div class="status">
-    ${A?`<b class="${VERDICT[A.level][1]}" data-act="why">● ${VERDICT[A.level][0]}</b>`:'<span class="mute">● 대기</span>'}
-    <span>${short(g)} <span class="${cls(gs.net)}">${sgn(gs.net)}</span> <span class="mute">${gs.n}회</span></span>
+    <span>전체 <b class="${LABEL[tot.key][1]}">● ${LABEL[tot.key][0]}</b>${tot.rtp!=null?` <span class="mute small">환원 ${pct(tot.rtp)}</span>`:''}</span>
+    <span class="small">이번 판 <b class="${cls(s.net)}">${sgn(s.net)}</b> <span class="mute">${s.n}회</span></span>
     <button class="undo" data-act="undo" ${last?'':'disabled'}>↶ 취소</button>
   </div>
-  <div class="small ${dr.prob<0.05?'neg':dr.prob<0.2?'warn':'mute'}">큰 당첨(B↑) ${dr.n?`${dr.n}회째 없음 · 이만큼 안 나올 확률 ${pctTxt(dr.prob)}`:'방금 나옴'}</div>
-  ${shown.map(id=>{const rs=cur.filter(r=>r.game===id),st=stat(rs);return`<div class="grow ${id===g?'sel':''}">
-    <span class="gl" data-act="game" data-id="${id}">${short(id)}<br><span class="${cls(st.net)}">${st.n?sgn(st.net):''}</span></span>
-    <div class="flow">${rs.slice(-60).map(r=>chip(r)).join('')}</div></div>`}).join('')}
-  ${showWhy&&A?`<ul class="small why">${(A.reasons.length?A.reasons:['특별히 이상한 흐름은 없어요.']).map(r=>`<li>${r}</li>`).join('')}<li class="mute">이번 판 전체 ${sgn(s.net)} (${s.n}회) · 지난 ${past.length}판 중 이득 ${wins}판 · 누적 ${sgn(total.net)}</li></ul>`:''}`;
+  ${tot.key==='bad'?'<div class="small neg">지금은 게임 전체가 안 나오는 흐름이에요.</div>':''}
+  ${games.map(x=>`<div class="grow ${x.id===D.game?'sel':''}">
+    <span class="gl" data-act="game" data-id="${x.id}"><span class="nm">${x===best?'★':''}${short(x.id)}</span><br><span class="${LABEL[x.f.key][1]}">${LABEL[x.f.key][0]}</span>${x.f.rtp!=null?` <span class="mute">${pct(x.f.rtp)}</span>`:''}</span>
+    <div class="flow">${x.rs.map(chip).join('')||'<span class="small mute">최근 6시간 기록 없음</span>'}</div></div>`).join('')}
+  <div class="test" data-act="why">흐름 따라가기 효과 검증 ${showWhy?'▴':'▾'}</div>
+  ${T?`<ul class="why">
+    <li><b>게임별</b>: ${T.game.verdict} · 잘 나오던 게임 다음 환원 ${T.game.hot.n?pct(T.game.hot.rtp):'-'} (${T.game.hot.n}회) / 안 나오던 게임 다음 ${T.game.cold.n?pct(T.game.cold.rtp):'-'} (${T.game.cold.n}회)</li>
+    <li><b>전체</b>: ${T.total.verdict} · 전체가 잘 나오던 때 다음 ${T.total.hot.n?pct(T.total.hot.rtp):'-'} (${T.total.hot.n}회) / 안 나오던 때 다음 ${T.total.cold.n?pct(T.total.cold.rtp):'-'} (${T.total.cold.n}회)</li>
+    <li class="mute">"효과 있음"이 나와야 ★ 추천대로 하는 게 내 기록상 이득이었다는 뜻이에요. 양쪽 모두 100회 이상 쌓여야 판단해요. 환원율은 등급별 최소 배수로 추정한 값이에요.</li>
+  </ul>`:''}`;
 }
-let showWhy=false;
 
 let toastTimer;
 function toast(m){const t=$('#toast');t.innerHTML=m;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',2500)}
-function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function askPassword(msg){
   return new Promise(res=>{
     const o=document.createElement('div');o.className='modal';
@@ -230,7 +183,7 @@ function askPassword(msg){
     o.querySelector('[data-x]').addEventListener('click',e=>{e.stopPropagation();done(null)});
   });
 }
-// 예전 버전의 암호화 저장소/백업 열기
+// 예전 버전의 암호화 저장소 열기
 async function openOldVault(v){
   const pw=await askPassword('예전 버전에서 쓰던 비밀번호를 입력해 주세요.');if(pw===null)return null;
   try{
@@ -242,7 +195,7 @@ async function openOldVault(v){
 }
 
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
+  const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act;
   if(act==='why'){showWhy=!showWhy;render()}
   else if(act==='game'){D.game=b.dataset.id;save();render()}
@@ -253,7 +206,7 @@ document.addEventListener('click',async e=>{
     D.records.push({id:newId(),sid,t:Date.now(),game:D.game,bet:D.bet,grade:GRADES[Number(b.dataset.i)]});
     save();render();
   }
-  else if(act==='undo'){const r=D.records.pop();if(!r)return;save();render();toast(`취소했어요: ${fmt(r.bet)} ${r.grade}`)}
+  else if(act==='undo'){const r=D.records.pop();if(!r)return;save();render();toast(`취소했어요: ${short(r.game)} ${fmt(r.bet)} ${r.grade}`)}
   else if(act==='migrate'){
     const v=JSON.parse(localStorage.getItem(OLD_VAULT));const d=await openOldVault(v);if(!d)return;
     const n=merge(convert(d.records));localStorage.removeItem(OLD_VAULT);render();toast(`${n}건을 가져왔어요.`);
@@ -263,7 +216,7 @@ document.addEventListener('click',async e=>{
 // 예전 버전의 평문 기록이 있으면 자동으로 옮겨요
 try{const old=JSON.parse(localStorage.getItem(OLD_PLAIN));if(old&&Array.isArray(old.records)){merge(convert(old.records));localStorage.removeItem(OLD_PLAIN)}}catch(_){}
 render();
-setInterval(()=>{if(!document.hidden)render()},60000);   // 30분 지나면 '이번 판' 표시가 자동으로 바뀌게
+setInterval(()=>{if(!document.hidden)render()},60000);   // 시간이 지나면 '최근 6시간' 흐름이 갱신되게
 </script>
 </body>
 </html>
