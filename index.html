@@ -34,10 +34,14 @@ button:disabled{opacity:.4}
 .test{margin-top:8px;font-size:12px;color:var(--mute);cursor:pointer}
 .why{margin:4px 0 0;padding-left:18px;font-size:12px}
 .rule{cursor:pointer;margin-bottom:2px}
-.rest{border-radius:10px;padding:10px 12px;margin-bottom:6px;font-size:13px}
-.rest .big{font-size:18px;font-weight:800;margin-bottom:2px}
-.rest-win{background:#12361f;border:1px solid #2ea043}
-.rest-lose{background:#3d1517;border:1px solid #da3633}
+.lock{min-height:92vh;border-radius:14px;padding:22px 18px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.lock-lose{background:#3d1517;border:2px solid #da3633}
+.lock-win{background:#12361f;border:2px solid #2ea043}
+.lk-kind{font-size:18px;font-weight:700}
+.lk-stop{font-size:40px;font-weight:900;line-height:1.1}
+.lock ul{margin:4px 0;padding-left:20px;font-size:15px;line-height:1.6}
+.lk-time{font-size:16px}
+.lk-undo{margin-top:8px;font-size:13px;background:transparent}
 .modal label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
 .row{display:flex;gap:6px;align-items:center}.row>*{flex:1}
@@ -162,13 +166,35 @@ function render(){
   const todayRs=D.records.slice(k),today=stat(todayRs),todaySess=new Set(todayRs.map(r=>r.sid)).size;
   const resting=now<D.restUntil,left=Math.max(0,D.restUntil-now),lh=Math.floor(left/3600e3),lm=Math.ceil((left%3600e3)/60e3);
   const C=D.cfg;
+  // 쉬는 시간: 화면 전체를 잠가요. 기록·설정 모두 불가 (방금 누른 등급 실수 취소만 30초 동안 가능)
+  if(resting){
+    const lose=D.restKind!=='target';
+    const visitStart=todayRs.length?todayRs[0].t:now;
+    const stops=(D.restLog||[]).filter(e=>e.t>=visitStart&&e.kind==='stop').length;
+    const canUndo=now-(D.restAt||0)<=30000&&last&&last.id===D.restTrigger;
+    const msgs=lose?[
+      `지금 멈추면 이번 판은 <b>${sgn(D.restNet)}</b>에서 끝나요. 계속하면 메우는 게 아니라, 평균적으로 <b>더 잃어요</b>.`,
+      'B 이상이 안 나왔다고 다음에 나올 확률이 올라가지 않아요. 다음 판도 똑같아요.',
+      `이번 접속 <b>${sgn(today.net)}</b>${stops>1?` · 오늘 손절만 <b>${stops}번째</b>예요`:''}.`,
+      '지난 기록에서도 큰 손실은 손절 뒤에 "조금만 더" 하면서 생겼어요.'
+    ]:[
+      `<b>+${fmt(D.restNet)}</b> 이익은 지금 멈춰야 지켜져요.`,
+      '계속하면 이 이익이 다시 마이너스가 될 가능성이 더 커요.',
+      `이번 접속 <b>${sgn(today.net)}</b>.`
+    ];
+    $('#app').innerHTML=`<div class="lock ${lose?'lock-lose':'lock-win'}">
+      <div class="lk-kind">${lose?'손절':'목표 달성'} ${sgn(D.restNet)}</div>
+      <div class="lk-stop">멈추세요.</div>
+      <ul>${msgs.map(m=>`<li>${m}</li>`).join('')}</ul>
+      <div class="lk-time">다시 열리기까지 <b>${lh?lh+'시간 ':''}${lm}분</b></div>
+      <div class="small">클로브 앱도 지금 닫아주세요.</div>
+      ${canUndo?`<button class="lk-undo" data-act="undoTrigger">방금 등급을 잘못 눌렀어요 (취소)</button>`:''}
+    </div>`;
+    if(canUndo)setTimeout(render,30500-(now-D.restAt));
+    return;
+  }
   $('#app').innerHTML=`
   ${oldVault?`<div class="card"><div style="margin-bottom:8px">예전 버전에서 저장한 기록이 있어요.</div><button class="on" data-act="migrate" style="width:100%">예전 비밀번호 넣고 가져오기</button></div>`:''}
-  ${resting?`<div class="rest ${D.restKind==='target'?'rest-win':'rest-lose'}">
-    <div class="big">${D.restKind==='target'?`목표 달성 ${sgn(D.restNet)}`:`손절 ${sgn(D.restNet)}`} · 여기까지!</div>
-    <div>쉬는 시간 ${lh?lh+'시간 ':''}${lm}분 남음 · 이번 접속 ${sgn(today.net)} (${todaySess}판)</div>
-    <div class="small">그래도 하게 되면 기록은 계속 해주세요. 다음 기록부터 새 판으로 세요.</div>
-  </div>`:''}
   <div class="bar">
     ${GAMES.map(([id,,nm])=>`<button class="${id===D.game?'on':''}" data-act="game" data-id="${id}">${nm}</button>`).join('')}
     <button class="bet" data-act="bet">${D.bet/1000}천</button>
@@ -219,6 +245,13 @@ async function openOldVault(v){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act;
+  if(Date.now()<D.restUntil&&act!=='undoTrigger')return;   // 쉬는 시간에는 아무것도 안 돼요
+  if(act==='undoTrigger'){
+    const last=D.records[D.records.length-1];
+    if(Date.now()-(D.restAt||0)>30000||!last||last.id!==D.restTrigger){render();return}
+    D.records.pop();D.restUntil=0;D.restTrigger=null;D.newNext=false;if(D.restLog)D.restLog.pop();
+    save();render();toast('잘못 누른 기록을 취소했어요.');return;
+  }
   if(act==='why'){showWhy=!showWhy;render()}
   else if(act==='game'){D.game=b.dataset.id;save();render()}
   else if(act==='bet'){D.bet=BETS[(BETS.indexOf(D.bet)+1)%BETS.length];save();render()}
@@ -231,7 +264,8 @@ document.addEventListener('click',async e=>{
     const net=stat(D.records.filter(r=>r.sid===sid)).net;
     if(net>=D.cfg.target||net<=-D.cfg.stop){
       D.restKind=net>=D.cfg.target?'target':'stop';D.restNet=net;D.restTrigger=rec.id;
-      D.restUntil=Date.now()+D.cfg.restMin*60e3;D.newNext=true;
+      D.restAt=Date.now();D.restUntil=D.restAt+Math.max(1,D.cfg.restMin)*60e3;D.newNext=true;
+      D.restLog=(D.restLog||[]).concat({t:D.restAt,kind:D.restKind,net}).slice(-200);
     }
     save();render();
   }
@@ -276,7 +310,8 @@ document.addEventListener('click',async e=>{
 // 예전 버전의 평문 기록이 있으면 자동으로 옮겨요
 try{const old=JSON.parse(localStorage.getItem(OLD_PLAIN));if(old&&Array.isArray(old.records)){merge(convert(old.records));localStorage.removeItem(OLD_PLAIN)}}catch(_){}
 render();
-setInterval(()=>{if(!document.hidden)render()},60000);   // 시간이 지나면 '최근 6시간' 흐름이 갱신되게
+setInterval(()=>{if(!document.hidden)render()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});   // 앱으로 돌아오면 바로 갱신   // 시간이 지나면 '최근 6시간' 흐름이 갱신되게
 </script>
 </body>
 </html>
