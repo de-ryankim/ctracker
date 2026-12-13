@@ -52,6 +52,7 @@ body.off-win main{outline:3px solid #d29922;outline-offset:-3px;border-radius:12
 .seedchk{background:#2a2410;border:1px solid #d29922;border-radius:10px;padding:7px 10px;margin-bottom:6px;font-size:14px}
 .seedchk button{padding:3px 10px;font-size:13px;margin-left:4px}
 .pt{border-collapse:collapse;font-size:11px;margin-top:4px}.pt th,.pt td{border:1px solid var(--line);padding:2px 4px;text-align:right;white-space:nowrap}
+.half{border-radius:12px;padding:12px;margin:6px 0;font-size:15px;line-height:1.5;background:#3a2e10;border:3px solid #d29922}
 .rec.ok{border-color:#2ea043;background:#10261a}
 .lock{min-height:92vh;border-radius:14px;padding:22px 18px;display:flex;flex-direction:column;justify-content:center;gap:10px}
 .lock-lose{background:#3d1517;border:2px solid #da3633}
@@ -142,11 +143,11 @@ function currentSid(){
 function stat(rs){const bet=rs.reduce((a,r)=>a+r.bet,0),got=rs.reduce((a,r)=>a+pay(r),0);return{n:rs.length,bet,got,net:got-bet}}
 
 // 흐름: 최근 기록의 환원율을 그 게임의 공시 평균 환원율과 비교
-const LABEL={good:['좋음','pos'],mid:['보통','mute'],bad:['나쁨','neg'],none:['기록 부족','mute']};
+const LABEL={good:['좋음','pos'],mid:['보통','mute'],bad:['나쁨','neg'],none:['기록 없음','mute']};
 function flowOf(rs){
-  if(rs.length<5)return{key:'none',n:rs.length,ratio:null};
+  if(!rs.length)return{key:'none',n:0,ratio:null};   // 1판부터 표시 (5판 미만은 '?'를 붙여 참고용으로)
   const s=stat(rs),exp=rs.reduce((a,r)=>a+expRTP(r.game)*r.bet,0)/s.bet,rtp=s.got/s.bet,ratio=rtp/exp;
-  return{key:ratio>=1.2?'good':ratio>=0.8?'mid':'bad',n:rs.length,rtp,ratio};
+  return{key:ratio>=1.2?'good':ratio>=0.8?'mid':'bad',n:rs.length,rtp,ratio,few:rs.length<5};
 }
 const recentOf=(rs,now,k)=>rs.filter(r=>now-r.t<=RECENT).slice(-k);
 
@@ -241,14 +242,19 @@ function solveRec(net,balOv){
       }
       if(d<1e-9)break;
     }
-    REC={sig,F,V,act,idx,L,U,T,bets:BETS};if(RECS.size>6)RECS.clear();RECS.set(sig,REC);
+    // 이 추천대로 끝까지(목표 또는 손절) 갔을 때 평균 최종 손익
+    const E=new Float64Array(N+1);E[N]=T;for(let i=0;i<=N;i++)if(!act[i])E[i]=i*U-L;
+    for(let it=0;it<3000;it++){let d=0;
+      for(let i=N-1;i>=0;i--){const a=act[i];if(!a)continue;const s=i*U-L;let v=0;for(let k=0;k<8;k++){const s2=s+a.b*(a.f.m[k]-1);v+=a.f.p[k]*(s2>=T?s2:E[idx(s2)])}if(Math.abs(v-E[i])>d)d=Math.abs(v-E[i]);E[i]=v}
+      if(d<0.5)break}
+    REC={sig,F,V,E,act,idx,L,U,T,bets:BETS};if(RECS.size>6)RECS.clear();RECS.set(sig,REC);
   }
   BETS=REC.bets;const i=REC.idx(net),s=i*REC.U-REC.L;
   const alt=REC.F.map(f=>{const r=pickBet([f],s,REC.L,(f,b)=>ev(f,b,s,REC.V,REC.idx));return r?{f,b:r.a.b,p:r.v}:null}).filter(Boolean);
   // 최종 추천만: 1위와 차이가 TIE(0.3%p) 이내면, 지금 하는 게임을 그대로 두고, 아니면 덜 출렁이는 게임(G가 적은 쪽)을 골라요
   let a=REC.act[i],p=REC.V[i];
   if(a&&alt.length){const top=Math.max(...alt.map(x=>x.p)),cand=alt.filter(x=>x.p>=top-TIE),c=cand.find(x=>x.f.key===D.game)||cand.sort((x,y)=>x.f.sd-y.f.sd||y.p-x.p)[0];a={f:c.f,b:c.b};p=c.p}   // 지금 하는 게임이 그 안에 있으면 그대로
-  return{F:REC.F,a,p,L:REC.L,T:REC.T,alt};
+  return{F:REC.F,a,p,L:REC.L,T:REC.T,alt,ev:REC.E[i],allTie:alt.length>1&&Math.max(...alt.map(x=>x.p))-Math.min(...alt.map(x=>x.p))<=TIE};
 }
 function recHtml(net){
   const R=solveRec(net);
@@ -256,7 +262,10 @@ function recHtml(net){
   if(!R.a)return `<div class="rec">걸 수 있는 금액이 없어요. 여기서 끝내세요.</div>`;
   const bestAlt=Math.max(...R.alt.map(x=>x.p)),tieNote=bestAlt>R.p+1e-9?` <span class="small mute">(1위와 ${((bestAlt-R.p)*100).toFixed(2)}%p 차이뿐이라 ${R.a.f.key===D.game?'지금 게임 그대로':'G가 적은 쪽으로'})</span>`:'';
   const same=R.a.f.ids.includes(D.game)&&D.bet===R.a.b;
-  return `<div class="rec ${same?'ok':''}" data-act="rec">${same?'✓':'👉'} 지금 추천 <b>${R.a.f.name} ${won(R.a.b)}</b>${R.a.b>BETS[0]?' <b class="pos">지르기</b>':''} · +${fmt(R.T)} 먼저 닿을 확률 <b>${(R.p*100).toFixed(2)}%</b>${tieNote}${same?'':' <span class="small mute">(누르면 선택)</span>'}</div>
+  const braking=net<=-rules().S/2&&!(D.halfAck||{})[currentSid()];   // 반환점 브레이크가 떠 있으면 같은 숫자를 또 보여주지 않기
+  const stopLine=net<0&&!braking?`<div class="small"><b>지금 멈추면 ${sgn(net)}</b> · 끝까지 하면 평균 <b class="neg">${sgn(R.ev)}</b> <span class="mute">(+${fmt(R.T)} 확률 ${(R.p*100).toFixed(1)}%)</span></div>`:'';
+  if(R.allTie)return `<div class="rec">게임은 상관없어요 <span class="small mute">(5개 차이 ${TIE*100}%p 미만)</span> · 금액 <b>${won(R.a.b)}</b> · +${fmt(R.T)} 확률 <b>${(R.p*100).toFixed(1)}%</b></div>${stopLine}`;
+  return stopLine+`<div class="rec ${same?'ok':''}" data-act="rec">${same?'✓':'👉'} 지금 추천 <b>${R.a.f.name} ${won(R.a.b)}</b>${R.a.b>BETS[0]?' <b class="pos">지르기</b>':''} · +${fmt(R.T)} 먼저 닿을 확률 <b>${(R.p*100).toFixed(2)}%</b>${tieNote}${same?'':' <span class="small mute">(누르면 선택)</span>'}</div>
   <div class="small mute">다른 게임이면: ${R.alt.filter(x=>x.f!==R.a.f).sort((x,y)=>y.p-x.p).map(x=>`${x.f.name} ${won(x.b)} ${(x.p*100).toFixed(2)}%`).join(' · ')}</div>
   <div class="small mute">환원율 (등급 × 최소 배수, 가장 보수적): ${rtps}${D.seed?'':' · 시드 미입력'}</div>`;
 }
@@ -375,10 +384,11 @@ function render(){
       <div>이번 판 합계 <b>${sgn(D.restNet+after.net)}</b> · 손절선의 ${Math.round((-(D.restNet+after.net))/Math.max(1,-D.restNet)*100)}%</div>
       <div>${lvl>=2?'지금은 판단이 흔들리는 상태예요. 이건 게임이 아니라 손실을 쫓는 중이에요. <b>지금 앱을 닫으세요.</b>':`지금 멈추면 시드 ${fmt(Math.max(0,balance()??0))}가 남아요. 되찾을 기회는 오늘이 아니라 쉬고 난 다음 판에 있어요.`}</div>
       <button class="on" data-act="focus" style="width:100%;margin-top:8px">클로브 지금 막기 (집중 모드)</button></div>`:'';
+    if(D.restKind==='quit'&&!after.n){banner=`<div class="extban"><b>스스로 멈췄어요 ${sgn(D.restNet)}</b><div class="small">손절선까지 가지 않고 끊은 거예요. 이게 손실을 줄이는 가장 확실한 방법이에요. ${lh?lh+'시간 ':''}${lm}분 뒤 새 판으로 시작해요.</div></div>`}else
     banner=`${big}<div class="offban ${lose?'lose':'win'}">
-      <div><b>규칙 밖</b> · ${lose?'손절':'익절'} ${sgn(D.restNet)} 이후 <b class="${cls(after.net)} big">${sgn(after.net)}</b> <span class="small">(${after.n}판 · ${lh?lh+'시간 ':''}${lm}분 남음)</span></div>
+      <div><b>규칙 밖</b> · ${D.restKind==='quit'?'스스로 멈춤':lose?'손절':'익절'} ${sgn(D.restNet)} 이후 <b class="${cls(after.net)} big">${sgn(after.net)}</b> <span class="small">(${after.n}판 · ${lh?lh+'시간 ':''}${lm}분 남음)</span></div>
       ${lose?hopeHtml(after,stops,lh,lm):`<div class="small">지킨 이익 +${fmt(D.restNet)}. 지금부터는 그걸 깎는 판이에요.</div>`}
-      <div class="small">추천은 꺼져 있어요. <span class="lnk" data-act="focus">클로브 막는 법</span></div></div>`;
+      <div class="small">추천은 꺼져 있어요. <span class="lnk" data-act="focus">클로브 막는 법</span> · <span class="lnk" data-act="skiprest" style="color:#8b95a3">쉬는 시간 건너뛰고 새 판</span></div></div>`;
   }else if(ex){
     const gap=ex.net-ex.floor,warn=gap<=1000?`<div class="neg"><b>⚠ 지킬 선까지 ${fmt(gap)}</b> · 다음 판에 끝날 수 있어요. 지금 멈춰도 ${sgn(ex.net)}이에요.</div>`:ex.n>=20?`<div class="neg"><b>⚠ 남은 판 ${EXT_MAX-ex.n}</b> · 연장전이 길어질수록 지킬 선에서 끝날 가능성이 커요.</div>`:'';
     banner=`<div class="extban"><b>연장전${ex.stage>1?' '+ex.stage+'단계':''}</b> · 지킬 선 <b>${sgn(ex.floor)}</b> · 지금 ${sgn(ex.net)} · 남은 판 ${EXT_MAX-ex.n}
@@ -402,11 +412,18 @@ function render(){
     <button class="undo" data-act="undo" ${last?'':'disabled'}>↶ 취소</button>
   </div>
   
+  ${!resting&&!ex&&sid&&s.net<=-RUL.S/2&&!(D.halfAck||{})[sid]?(()=>{const R=solveRec(s.net);return `<div class="half"><div class="wh">반 잃었어요 ${sgn(s.net)}</div>
+    <div>지금 멈추면 <b>${sgn(s.net)}</b>. 끝까지 하면 평균 <b>${sgn(R.ev)}</b>, +${fmt(R.T)} 확률은 <b>${(R.p*100).toFixed(1)}%</b>예요.</div>
+    <div class="small">여기서 멈추면 손실은 여기서 끝나요. 계속하면 평균적으로 위 숫자까지 더 내려가요.</div>
+    <div class="row" style="margin-top:8px"><button class="on" data-act="quit">여기서 멈추기</button><button data-act="halfgo">그래도 계속</button></div></div>`})():''}
+  ${!resting&&cur.length>=6?(()=>{const t=cur.slice(-10);let sw=0;for(let i=1;i<t.length;i++)if(t[i].game!==t[i-1].game)sw++;
+    const up=s.net<0&&D.bet>Math.min(...cur.map(r=>r.bet));
+    return (sw>=4?`<div class="small neg">⚠ 최근 ${t.length}판에 게임을 ${sw}번 바꿨어요. 바꿔도 확률은 그대로예요 (기록 검증).</div>`:'')+(up?`<div class="small neg">⚠ 잃는 중에 금액을 올렸어요 (${won(D.bet)}). 손실을 쫓는 신호예요.</div>`:'')})():''}
   ${resting||ex?'':recHtml(s.net)}
-  <div class="small mute rule" data-act="cfg">목표 +${fmt(RUL.T)} · 손절 -${fmt(RUL.S)}${RUL.T>C.target||RUL.S>C.stop?' <span class="pos">(시드 비율)</span>':''} · 쉬기 ${C.restMin>=60?(C.restMin/60)+'시간':C.restMin+'분'} ⚙ · ${D.seed?'보유 <b>'+fmt(balance())+'</b>':'<b class="neg">시드 입력</b>'} · 이번 접속 <span class="${cls(today.net)}">${sgn(today.net)}</span> (${todaySess}판) · <span class="lnk" data-act="oripa" style="color:#58a6ff">오리파 기록</span></div>
+  <div class="small mute rule" data-act="cfg">목표 +${fmt(RUL.T)} · 손절 -${fmt(RUL.S)}${RUL.T>C.target||RUL.S>C.stop?' <span class="pos">(시드 비율)</span>':''} · 쉬기 ${C.restMin>=60?(C.restMin/60)+'시간':C.restMin+'분'} ⚙ · ${D.seed?'보유 <b>'+fmt(balance())+'</b>':'<b class="neg">시드 입력</b>'} · 이번 접속 <span class="${cls(today.net)}">${sgn(today.net)}</span> (${todaySess}판)${(()=>{const v=todayRs.length?todayRs[0].t:now,n=(D.skipLog||[]).filter(e=>e.t>=v).length;return n?` · <span class="neg">쉬기 건너뜀 ${n}회</span>`:''})()} · <span class="lnk" data-act="oripa" style="color:#58a6ff">오리파 기록</span></div>
   ${tot.key==='bad'?'<div class="small neg">지금은 게임 전체가 안 나오는 흐름이에요.</div>':''}
   ${games.map(x=>`<div class="grow ${x.id===D.game?'sel':''}">
-    <span class="gl" data-act="game" data-id="${x.id}"><span class="nm">${x===best?'★':''}${short(x.id)}</span><br><span class="${LABEL[x.f.key][1]}">${LABEL[x.f.key][0]}</span>${x.f.rtp!=null?` <span class="mute">${pct(x.f.rtp)}</span>`:''}</span>
+    <span class="gl" data-act="game" data-id="${x.id}"><span class="nm">${x===best?'★':''}${short(x.id)}</span><br><span class="${LABEL[x.f.key][1]}">${LABEL[x.f.key][0]}${x.f.few?'?':''}</span>${x.f.rtp!=null?` <span class="mute">${pct(x.f.rtp)}${x.f.few?' '+x.f.n+'판':''}</span>`:''}</span>
     <div class="flow">${x.rs.map(chip).join('')||'<span class="small mute">최근 6시간 기록 없음</span>'}</div></div>`).join('')}
   <div class="test" data-act="why">흐름 따라가기 효과 검증 ${showWhy?'▴':'▾'}</div>
   ${T?`<ul class="why">
@@ -445,6 +462,13 @@ document.addEventListener('click',async e=>{
   const act=b.dataset.act;
   if(act==='why'){showWhy=!showWhy;render()}
   else if(act==='oripa'){openOripa()}
+  else if(act==='quit'){const sid=currentSid(),net=sid?stat(D.records.filter(r=>r.sid===sid)).net:0,last=D.records[D.records.length-1];endRule('quit',net,last?last.id:null);save();render();toast('잘 멈췄어요. 오늘 가장 좋은 선택이에요.')}
+  else if(act==='halfgo'){const sid=currentSid();if(sid){D.halfAck=Object.assign({},D.halfAck,{[sid]:Date.now()});save();render()}}
+  else if(act==='skiprest'){
+    if(!confirm('쉬는 시간을 건너뛰고 지금 새 판을 시작할까요?\n목표·손절·반환점 브레이크는 새 판에 그대로 걸려요.\n건너뛴 횟수는 기록에 남아요.'))return;
+    D.skipLog=(D.skipLog||[]).concat({t:Date.now(),kind:D.restKind,net:D.restNet}).slice(-200);
+    D.restUntil=Date.now();D.newNext=true;D.ext=null;save();render();toast('새 판이에요. 시드부터 확인하세요.');
+  }
   else if(act==='seedok'){D.seedCheckedAt=Date.now();save();render()}
   else if(act==='focus'){
     const o=document.createElement('div');o.className='modal';
