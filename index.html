@@ -188,7 +188,7 @@ function momentumTest(){
 //   → 시드가 적을수록, G가 잘 나와 출렁이는 게임일수록 큰 금액이 잘 안 나와요.
 const FAM=[['stoneH',['stoneH','lotto'],'하드·복권'],['coin',['coin'],'코인'],['stoneM',['stoneM','bingo'],'빙고·마일드']];
 const famKey=g=>(FAM.find(f=>f[1].includes(g))||FAM[1])[0];
-const PRIOR=1000,KAPPA=0.25,BET_K=15;
+const PRIOR=1000,KAPPA=0.25,TIE=0.003;
 let REC=null,MODEL=null;const RECS=new Map();
 // 보유 포인트 = 마지막으로 입력한 시드 + 그 뒤 기록의 손익
 function balance(){if(!D.seed)return null;return D.seed.pts+stat(D.records.filter(r=>r.t>D.seed.t)).net}
@@ -209,7 +209,7 @@ function refreshModel(){
 function famProb(){return refreshModel().F}
 function pickBet(fams,s,L,val){
   const room=s+L;if(room<BETS[0])return null;
-  let best=null;
+  const cs=[];
   for(const f of fams){
     let c=null;
     for(const b of BETS){
@@ -217,9 +217,10 @@ function pickBet(fams,s,L,val){
       const v=val(f,b),need=KAPPA*f.sd*(b-BETS[0])/room;   // 큰 금액일수록, 출렁이는 게임일수록, 여유가 적을수록 더 큰 이득이 있어야 올려요
       if(!c||v-need>c.score){c={a:{f,b},v,score:v-need}}
     }
-    if(c&&(!best||c.v>best.v+1e-12))best=c;
+    if(c)cs.push(c);
   }
-  return best;
+  if(!cs.length)return null;
+  return cs.sort((x,y)=>y.v-x.v)[0];
 }
 function solveRec(net,balOv){
   const bal=balOv!==undefined?balOv:balance(),start=bal==null?null:bal-net,RU=rulesFor(start),T=RU.T;
@@ -244,14 +245,18 @@ function solveRec(net,balOv){
   }
   BETS=REC.bets;const i=REC.idx(net),s=i*REC.U-REC.L;
   const alt=REC.F.map(f=>{const r=pickBet([f],s,REC.L,(f,b)=>ev(f,b,s,REC.V,REC.idx));return r?{f,b:r.a.b,p:r.v}:null}).filter(Boolean);
-  return{F:REC.F,a:REC.act[i],p:REC.V[i],L:REC.L,T:REC.T,alt};
+  // 최종 추천만: 1위와 차이가 TIE(0.3%p) 이내면, 지금 하는 게임을 그대로 두고, 아니면 덜 출렁이는 게임(G가 적은 쪽)을 골라요
+  let a=REC.act[i],p=REC.V[i];
+  if(a&&alt.length){const top=Math.max(...alt.map(x=>x.p)),cand=alt.filter(x=>x.p>=top-TIE),c=cand.find(x=>x.f.key===D.game)||cand.sort((x,y)=>x.f.sd-y.f.sd||y.p-x.p)[0];a={f:c.f,b:c.b};p=c.p}   // 지금 하는 게임이 그 안에 있으면 그대로
+  return{F:REC.F,a,p,L:REC.L,T:REC.T,alt};
 }
 function recHtml(net){
   const R=solveRec(net);
   const rtps=[...R.F].sort((x,y)=>y.rtp-x.rtp).map(f=>`${f.name} <b>${(f.rtp*100).toFixed(1)}%</b> <span class="mute">(${f.n}회)</span>`).join(' · ');
   if(!R.a)return `<div class="rec">걸 수 있는 금액이 없어요. 여기서 끝내세요.</div>`;
+  const bestAlt=Math.max(...R.alt.map(x=>x.p)),tieNote=bestAlt>R.p+1e-9?` <span class="small mute">(1위와 ${((bestAlt-R.p)*100).toFixed(2)}%p 차이뿐이라 ${R.a.f.key===D.game?'지금 게임 그대로':'G가 적은 쪽으로'})</span>`:'';
   const same=R.a.f.ids.includes(D.game)&&D.bet===R.a.b;
-  return `<div class="rec ${same?'ok':''}" data-act="rec">${same?'✓':'👉'} 지금 추천 <b>${R.a.f.name} ${won(R.a.b)}</b>${R.a.b>BETS[0]?' <b class="pos">지르기</b>':''} · +${fmt(R.T)} 먼저 닿을 확률 <b>${(R.p*100).toFixed(2)}%</b>${same?'':' <span class="small mute">(누르면 선택)</span>'}</div>
+  return `<div class="rec ${same?'ok':''}" data-act="rec">${same?'✓':'👉'} 지금 추천 <b>${R.a.f.name} ${won(R.a.b)}</b>${R.a.b>BETS[0]?' <b class="pos">지르기</b>':''} · +${fmt(R.T)} 먼저 닿을 확률 <b>${(R.p*100).toFixed(2)}%</b>${tieNote}${same?'':' <span class="small mute">(누르면 선택)</span>'}</div>
   <div class="small mute">다른 게임이면: ${R.alt.filter(x=>x.f!==R.a.f).sort((x,y)=>y.p-x.p).map(x=>`${x.f.name} ${won(x.b)} ${(x.p*100).toFixed(2)}%`).join(' · ')}</div>
   <div class="small mute">환원율 (등급 × 최소 배수, 가장 보수적): ${rtps}${D.seed?'':' · 시드 미입력'}</div>`;
 }
