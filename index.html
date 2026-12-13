@@ -188,20 +188,20 @@ function momentumTest(){
 //   → 시드가 적을수록, G가 잘 나와 출렁이는 게임일수록 큰 금액이 잘 안 나와요.
 const FAM=[['stoneH',['stoneH','lotto'],'하드·복권'],['coin',['coin'],'코인'],['stoneM',['stoneM','bingo'],'빙고·마일드']];
 const famKey=g=>(FAM.find(f=>f[1].includes(g))||FAM[1])[0];
-const PRIOR=2000,KAPPA=0.25,BET_K=15;
+const PRIOR=1000,KAPPA=0.25,BET_K=15;
 let REC=null,MODEL=null;const RECS=new Map();
 // 보유 포인트 = 마지막으로 입력한 시드 + 그 뒤 기록의 손익
 function balance(){if(!D.seed)return null;return D.seed.pts+stat(D.records.filter(r=>r.t>D.seed.t)).net}
 function refreshModel(){
   const lastR=D.records[D.records.length-1],sig=[D.records.length,lastR?lastR.id:''].join('|');
   if(MODEL&&MODEL.sig===sig)return MODEL;
-  const F=FAM.map(([key,ids,name])=>{
-    // 등급 확률 = 공시 확률(PRIOR회 분량) + 내 기록의 등급
+  const F=GAMES.map(([key,,name])=>{
+    // 게임별로 따로: 등급 확률 = 그 게임 공시 확률(PRIOR회 분량) + 그 게임 내 기록의 등급
     const cnt=GRADES.map(()=>0);let n=0;
-    for(const r of D.records)if(ids.includes(r.game)){cnt[gi(r.grade)]++;n++}
+    for(const r of D.records)if(r.game===key){cnt[gi(r.grade)]++;n++}
     const p=PROB[key].map((x,i)=>(x/100*PRIOR+cnt[i])/(PRIOR+n)),m=MULT;
     const rtp=p.reduce((a,x,i)=>a+x*m[i],0),sd=Math.sqrt(p.reduce((a,x,i)=>a+x*(m[i]-rtp)**2,0));
-    return{key,ids,name,n,p,m,rtp,sd};
+    return{key,ids:[key],name,n,p,m,rtp,sd};
   });
   const byKey={};for(const f of F)for(const id of f.ids)byKey[id]=f;
   MODEL={sig,F,byKey};RECS.clear();return MODEL;
